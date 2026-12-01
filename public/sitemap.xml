@@ -36,6 +36,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://purotexto.com/humano-o-ia</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://purotexto.com/precios</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

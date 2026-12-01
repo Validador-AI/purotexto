@@ -3016,3 +3016,45 @@ html { font-size: 90%; }
   font-family: var(--fuente);
   font-size: 0.95rem;
 }
+
+
+/* =============================================================================
+   AGREGADO: juego ¿Humano o IA?, etiqueta "Nuevo" del menú, franja de aviso
+   y tarjeta de la portada. (Bloque nuevo al final del archivo.)
+   ========================================================================== */
+.badge-nuevo { margin-left: auto; background: var(--terracota); color: #fff; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+
+.franja-nuevo { position: relative; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--terracota); color: #fff; padding: 9px 46px 9px 16px; font-size: 0.88rem; text-align: center; }
+.franja-nuevo a { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.franja-cerrar { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #fff; font-size: 1.1rem; line-height: 1; padding: 6px 10px; cursor: pointer; }
+
+.hia-promo { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 28px; padding: 20px 22px; border-radius: 16px; background: var(--petroleo); color: #fff; text-decoration: none; }
+.hia-promo-ico { font-size: 2rem; line-height: 1; }
+.hia-promo-txt { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
+.hia-promo-txt strong { font-family: var(--fuente-editorial); font-size: 1.15rem; font-weight: 500; }
+.hia-promo-txt span { font-size: 0.9rem; opacity: 0.9; }
+.hia-promo-btn { background: var(--terracota); color: #fff; padding: 10px 20px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; }
+.hia-promo:hover .hia-promo-btn { background: var(--terracota-hover); }
+
+.hia-tarjeta { max-width: 780px; margin: 0 auto; padding: 28px 24px; }
+.hia-centro { text-align: center; }
+.hia-etiqueta { display: inline-block; background: var(--tono-suave); color: var(--terracota); font-size: 0.78rem; font-weight: 600; padding: 4px 12px; border-radius: 999px; margin: 0 0 12px; }
+.hia-nota { font-size: 0.82rem; color: var(--texto-suave); margin: 14px 0 0; }
+.hia-progreso { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--texto-suave); margin-bottom: 6px; }
+.hia-barra { height: 6px; background: var(--linea); border-radius: 99px; overflow: hidden; margin-bottom: 18px; }
+.hia-barra i { display: block; height: 100%; width: 0; background: var(--terracota); transition: width 0.3s ease; }
+.hia-tema { font-family: var(--fuente-editorial); font-size: 1.35rem; font-weight: 500; margin: 0 0 4px; }
+.hia-pregunta { margin: 0 0 16px; color: var(--texto-suave); }
+.hia-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .hia-opciones { grid-template-columns: 1fr; } }
+.hia-opcion { text-align: left; font: inherit; font-size: 0.95rem; line-height: 1.55; color: var(--texto); background: var(--superficie); border: 2px solid var(--linea); border-radius: 14px; padding: 16px; cursor: pointer; white-space: pre-line; transition: border-color 0.2s ease, background 0.2s ease; }
+.hia-opcion:hover:not(:disabled) { border-color: var(--terracota); }
+.hia-opcion:disabled { cursor: default; }
+.hia-opcion b { display: block; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-suave); margin-bottom: 8px; }
+.hia-opcion.ok { border-color: var(--exito); background: var(--exito-suave); }
+.hia-opcion.mal { border-color: var(--peligro); background: var(--peligro-suave); }
+.hia-resp { margin-top: 18px; padding: 16px; border-radius: 12px; background: var(--superficie-suave); }
+.hia-resp strong { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+.hia-resp p { margin: 0 0 14px; font-size: 0.92rem; color: var(--texto-suave); }
+.hia-puntaje { font-family: var(--fuente-editorial); font-size: 4rem; line-height: 1; color: var(--terracota); margin: 6px 0 10px; }
+.hia-acciones { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }

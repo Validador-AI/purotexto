@@ -46,6 +46,9 @@ https://ads.purotexto.com/*
 /captcha-auth.js
   Cache-Control: no-cache
   Content-Type: text/javascript; charset=utf-8
+/franja.js
+  Cache-Control: no-cache
+  Content-Type: text/javascript; charset=utf-8
 /sw.js
   Cache-Control: no-cache
   Content-Type: text/javascript; charset=utf-8
