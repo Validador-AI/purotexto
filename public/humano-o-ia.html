@@ -53,6 +53,53 @@
   <script src="/pwa.js" defer></script>
   <script src="/tema.js" defer></script>
   <script src="/franja.js" defer></script>
+  <style>
+    /* ===== Estilos del juego ¿Humano o IA? (van acá adentro a propósito) ===== */
+    #hia { scroll-margin-top: 80px; }
+    .hia-tarjeta { max-width: 820px; margin: 0 auto; padding: 44px 36px; border-radius: 24px; }
+    .hia-centro { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .hia-versus { font-size: 2.8rem; line-height: 1; margin: 0 0 14px; letter-spacing: 0.12em; }
+    .hia-versus span { font-family: var(--fuente-editorial); font-style: italic; font-size: 1.3rem; color: var(--texto-suave); letter-spacing: 0; vertical-align: middle; }
+    .hia-etiqueta { display: inline-block; background: var(--tono-suave); color: var(--terracota); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.03em; padding: 5px 14px; border-radius: 999px; margin: 0 0 16px; }
+    .hia-titulo { font-family: var(--fuente-editorial); font-weight: 500; font-size: clamp(2.1rem, 6vw, 3rem); line-height: 1.1; color: var(--texto); margin: 0 0 14px; }
+    .hia-intro { max-width: 520px; margin: 0 auto 28px; color: var(--texto-suave); font-size: 1.05rem; line-height: 1.6; }
+    .hia-grande { padding: 15px 38px; font-size: 1.05rem; }
+    .hia-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+    .hia-chips span { background: var(--superficie-suave); color: var(--texto-suave); font-size: 0.82rem; padding: 6px 13px; border-radius: 999px; }
+    .hia-nota { font-size: 0.85rem; color: var(--texto-suave); margin: 16px 0 0; }
+
+    .hia-progreso { display: flex; justify-content: space-between; align-items: center; font-size: 0.86rem; color: var(--texto-suave); margin-bottom: 10px; }
+    .hia-aciertos { background: var(--superficie-suave); padding: 3px 11px; border-radius: 999px; font-weight: 600; }
+    .hia-barra { height: 8px; background: var(--linea); border-radius: 99px; overflow: hidden; margin-bottom: 28px; }
+    .hia-barra i { display: block; height: 100%; width: 0; background: var(--terracota); border-radius: 99px; transition: width 0.35s ease; }
+    .hia-tema { font-family: var(--fuente-editorial); font-weight: 500; font-size: 1.55rem; line-height: 1.25; color: var(--texto); margin: 0 0 6px; }
+    .hia-pregunta { color: var(--texto-suave); margin: 0 0 22px; }
+
+    .hia-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .hia-opcion { -webkit-appearance: none; appearance: none; display: flex; flex-direction: column; gap: 14px; text-align: left; font: inherit; font-size: 1rem; line-height: 1.65; color: var(--texto); background: var(--superficie); border: 2px solid var(--linea); border-radius: 18px; padding: 22px 20px; cursor: pointer; white-space: pre-line; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+    .hia-opcion:hover:not(:disabled) { border-color: var(--terracota); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(38, 75, 74, 0.12); }
+    .hia-opcion:focus-visible { outline: 3px solid var(--terracota); outline-offset: 2px; }
+    .hia-opcion:disabled { cursor: default; color: var(--texto); }
+    .hia-opcion b { align-self: flex-start; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--texto-suave); background: var(--superficie-suave); padding: 4px 11px; border-radius: 999px; }
+    .hia-opcion.ok { border-color: var(--exito); background: var(--exito-suave); }
+    .hia-opcion.ok b { background: var(--exito); color: #fff; }
+    .hia-opcion.mal { border-color: var(--peligro); background: var(--peligro-suave); }
+
+    .hia-resp { margin-top: 24px; padding: 20px 22px; border-radius: 16px; background: var(--superficie-suave); border-left: 5px solid var(--terracota); }
+    .hia-resp.si { border-left-color: var(--exito); }
+    .hia-resp strong { display: block; font-size: 1.15rem; color: var(--texto); margin-bottom: 6px; }
+    .hia-resp p { margin: 0 0 18px; color: var(--texto-suave); line-height: 1.6; font-size: 0.95rem; }
+
+    .hia-puntaje { font-family: var(--fuente-editorial); font-size: 5rem; line-height: 1; color: var(--terracota); margin: 6px 0 8px; }
+    .hia-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 24px 0 4px; }
+
+    @media (max-width: 700px) {
+      .hia-tarjeta { padding: 28px 18px; border-radius: 20px; }
+      .hia-opciones { grid-template-columns: 1fr; gap: 14px; }
+      .hia-acciones .boton-principal, .hia-acciones .boton-secundario { width: 100%; }
+      .hia-resp .boton-principal { width: 100%; }
+    }
+  </style>
 </head>
 
 <body>
@@ -72,7 +119,7 @@
           <a href="humano-o-ia.html" class="sidebar-item activo" aria-current="page">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1"></circle><circle cx="15.5" cy="8.5" r="1"></circle><circle cx="8.5" cy="15.5" r="1"></circle><circle cx="15.5" cy="15.5" r="1"></circle></svg>
             <span>¿Humano o IA?</span>
-            <span class="badge-nuevo">Nuevo</span>
+            <span class="punto-nuevo" role="img" aria-label="Nuevo"></span>
           </a>
         <p class="sidebar-grupo-titulo">Analizar</p>
           <a href="index.html" class="sidebar-item">
@@ -161,16 +208,17 @@
 
         <!-- Pantalla de inicio -->
         <div id="hia-inicio" class="hia-centro">
-          <span class="hia-etiqueta">🎲 Juego · 2 minutos</span>
-          <h1 class="seccion-titulo">¿Humano o IA?</h1>
-          <p class="seccion-intro">Te mostramos dos textos sobre el mismo tema: uno lo escribió una persona y el otro una IA. ¿Te animás a encontrar cuál es cuál?</p>
-          <button type="button" id="hia-empezar" class="boton-principal">Jugar ahora</button>
-          <p class="hia-nota">5 rondas · Sin registro · Sin límite de partidas</p>
+          <div class="hia-versus" aria-hidden="true">✍️ <span>vs</span> 🤖</div>
+          <span class="hia-etiqueta">Juego · 2 minutos</span>
+          <h1 class="hia-titulo">¿Humano o IA?</h1>
+          <p class="hia-intro">Te mostramos dos textos sobre el mismo tema: uno lo escribió una persona y el otro una IA. ¿Te animás a encontrar cuál es cuál?</p>
+          <button type="button" id="hia-empezar" class="boton-principal hia-grande">Jugar ahora</button>
+          <div class="hia-chips"><span>5 rondas</span><span>Sin registro</span><span>Sin límite de partidas</span></div>
         </div>
 
         <!-- Ronda -->
         <div id="hia-ronda" hidden>
-          <div class="hia-progreso"><span id="hia-num"></span><span id="hia-aciertos"></span></div>
+          <div class="hia-progreso"><span id="hia-num"></span><span class="hia-aciertos" id="hia-aciertos"></span></div>
           <div class="hia-barra"><i id="hia-barra"></i></div>
           <h2 class="hia-tema" id="hia-tema"></h2>
           <p class="hia-pregunta">¿Cuál lo escribió una persona?</p>
@@ -190,9 +238,9 @@
           <span class="hia-etiqueta">Tu resultado</span>
           <div class="hia-puntaje" id="hia-puntaje"></div>
           <h2 class="hia-tema" id="hia-final-titulo"></h2>
-          <p class="seccion-intro" id="hia-final-txt"></p>
+          <p class="hia-intro" id="hia-final-txt"></p>
           <div class="hia-acciones">
-            <button type="button" id="hia-compartir" class="boton-principal">Compartir mi puntaje</button>
+            <button type="button" id="hia-compartir" class="boton-principal hia-grande">Compartir mi puntaje</button>
             <button type="button" id="hia-repetir" class="boton-secundario">Jugar de nuevo</button>
           </div>
           <p class="hia-nota" id="hia-copiado" role="status" aria-live="polite"></p>
@@ -774,6 +822,7 @@ También conviene fijar topes semanales en lugar de manejar un pozo mensual libr
 
         $('hia-aciertos').textContent = '✔ ' + aciertos;
         $('hia-barra').style.width = ((idx + 1) / partida.length * 100) + '%';
+        $('hia-resp').className = 'hia-resp' + (acerto ? ' si' : '');
         $('hia-resp-titulo').textContent = acerto ? azar(BIEN) : azar(MAL);
         $('hia-resp-pista').textContent = partida[idx].pista;
         $('hia-sig').textContent = (idx < partida.length - 1) ? 'Siguiente ronda →' : 'Ver mi resultado';
