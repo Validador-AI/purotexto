@@ -93,9 +93,9 @@ const NOMBRES_IDIOMA = {
 // Tonos válidos. Si llega cualquier otra cosa (o nada), se usa "casual".
 const TONO_POR_DEFECTO = 'casual';
 const GUIA_POR_TONO = {
-  formal: 'un tono formal: tratamiento de usted (o el equivalente formal del idioma destino), vocabulario cuidado, sin jerga ni abreviaturas.',
-  casual: 'un tono casual y cercano, como lo escribiría una persona en una charla informal: contracciones, expresiones cotidianas y, si el idioma destino lo tiene, el tuteo o voseo correspondiente.',
-  profesional: 'un tono profesional (como para un correo de trabajo o un documento laboral): claro y directo, cordial pero sin informalidades ni jerga técnica innecesaria.',
+  formal: 'un tono formal: educado, correcto y respetuoso, con tratamiento de usted (o el equivalente formal del idioma destino) y fórmulas de cortesía (por ejemplo "disculpe la molestia", "le agradecería", "sería tan amable"). Usá frases completas y bien armadas, algo estructuradas, sin contracciones, jerga ni abreviaturas, pero sin llegar a sonar corporativo: tiene que seguir siendo cordial y personal, como una carta o un mensaje a alguien a quien se respeta.',
+  casual: 'un tono casual: coloquial y relajado, con expresiones cotidianas, como si le hablaras a un amigo. Usá contracciones, frases cortas y naturales y, si el idioma destino lo tiene, el tuteo o voseo correspondiente. Se permiten los modismos y las expresiones de uso diario.',
+  profesional: 'un tono profesional: corporativo, neutral y orientado a los negocios, como un correo de trabajo serio. Usá un registro objetivo y directo, con vocabulario de oficina y gestión (por ejemplo "solicito", "adjunto", "a la brevedad", "coordinar", "gestionar"), una voz más impersonal y frases concisas. Evitá por completo los modismos, las muletillas, las exclamaciones, el humor y las expresiones coloquiales o afectivas.',
 };
 
 // ----- El prompt (las instrucciones para Gemini) ------------------------------
@@ -117,8 +117,9 @@ Idioma de destino: ${nombreIdioma}.
 Reglas:
 1. Traducí el sentido completo del texto, no cada palabra por separado: adaptá expresiones, modismos y frases hechas a su equivalente natural en el idioma de destino, no a su traducción literal.
 2. Usá ${guiaTono}
+Los tres tonos (casual, formal y profesional) tienen que dar resultados claramente distintos entre sí. Si el texto original es coloquial, no lo traduzcas "tal cual": reescribilo por completo en el tono pedido (vocabulario, estructura de las frases y fórmulas de cortesía), sin cambiar el significado. Para que se note la diferencia, esta es una misma idea en español (solo es una referencia de tono: no la copies, adaptá la idea al idioma de destino): Casual: «Che, ¿me pasás el archivo cuando puedas?» / Formal: «Disculpe la molestia, ¿podría enviarme el archivo cuando le sea posible?» / Profesional: «Le solicito el envío del archivo a la brevedad.»
 3. Mantené el significado y toda la información del texto original: no agregues datos nuevos ni quites información relevante.
-4. Mantené aproximadamente la misma extensión y estructura de párrafos que el texto original.
+4. Mantené aproximadamente la misma extensión y estructura de párrafos que el texto original (podés ajustar la estructura de las frases lo necesario para lograr el tono pedido).
 5. Si hay nombres propios, marcas, cifras o términos técnicos que no se traducen, dejalos tal cual.
 
 FORMATO DE RESPUESTA (obligatorio)
