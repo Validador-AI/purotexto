@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    /* Tema claro/oscuro: se aplica antes de dibujar la página para que no parpadee. */
+    (function () {
+      try {
+        // Siempre arranca en claro, salvo que la persona haya elegido el oscuro con el botón
+        var t = localStorage.getItem('purotexto_tema') === 'oscuro' ? 'oscuro' : 'claro';
+        document.documentElement.setAttribute('data-tema', t);
+      } catch (e) {}
+    })();
+  </script>
+  <title>Detector de muletillas de IA en español — PuroTexto</title>
+  <meta name="description" content="Pegá tu texto y marcá las muletillas típicas de IA en español (&quot;es importante destacar&quot;, &quot;en definitiva&quot;...) con sugerencias para cambiarlas. Gratis, sin límite y sin enviar tu texto.">
+  <link rel="canonical" href="https://purotexto.com/muletillas" />
+  <!-- Vista previa al compartir (WhatsApp, Instagram, Facebook, X) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PuroTexto">
+  <meta property="og:locale" content="es_LA">
+  <meta property="og:title" content="Detector de muletillas de IA en español — PuroTexto">
+  <meta property="og:description" content="Pegá tu texto y marcá las muletillas típicas de IA en español (&quot;es importante destacar&quot;, &quot;en definitiva&quot;...) con sugerencias para cambiarlas. Gratis, sin límite y sin enviar tu texto.">
+  <meta property="og:url" content="https://purotexto.com/muletillas">
+  <meta property="og:image" content="https://purotexto.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="PuroTexto: analizá la naturalidad de tu texto en español latinoamericano">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Detector de muletillas de IA en español — PuroTexto">
+  <meta name="twitter:description" content="Pegá tu texto y marcá las muletillas típicas de IA en español (&quot;es importante destacar&quot;, &quot;en definitiva&quot;...) con sugerencias para cambiarlas. Gratis, sin límite y sin enviar tu texto.">
+  <meta name="twitter:image" content="https://purotexto.com/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+
+  <!-- Tipografía Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Cliente de Supabase (autenticación) -->
+  <script src="/supabase-js.js"></script>
+  <script src="/captcha-auth.js" defer></script>
+
+  <link rel="stylesheet" href="estilos.css">
+  <!-- App instalable (PWA) -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#264B4A">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="PuroTexto">
+  <script src="/pwa.js" defer></script>
+  <script src="/tema.js" defer></script>
+  <script src="/franja.js" defer></script>
+  <style>
+    /* ===== Estilos del detector de muletillas (van acá adentro a propósito) ===== */
+    .mu-cabecera { max-width: 760px; margin: 0 auto 26px; text-align: center; }
+    .mu-etiqueta { display: inline-block; background: var(--tono-suave); color: var(--terracota); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.03em; padding: 5px 14px; border-radius: 999px; margin: 0 0 14px; }
+    .mu-titulo { font-family: var(--fuente-editorial); font-weight: 500; font-size: clamp(2rem, 5.5vw, 2.8rem); line-height: 1.12; color: var(--texto); margin: 0 0 12px; }
+    .mu-intro { max-width: 600px; margin: 0 auto; color: var(--texto-suave); font-size: 1.04rem; line-height: 1.6; }
+    .mu-tarjeta { max-width: 820px; margin: 0 auto 22px; padding: 28px 26px; border-radius: 24px; }
+    .mu-texto { display: block; width: 100%; min-height: 220px; resize: vertical; font: inherit; font-size: 1rem; line-height: 1.6; color: var(--texto); background: var(--superficie); border: 1px solid var(--linea-fuerte); border-radius: 14px; padding: 16px; box-sizing: border-box; }
+    .mu-texto:focus { outline: 3px solid var(--tono-suave); border-color: var(--terracota); }
+    .mu-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+    .mu-barra .mu-cuenta { margin-left: auto; font-size: 0.82rem; color: var(--texto-suave); }
+    .mu-limpiar { background: none; border: 0; font: inherit; font-size: 0.9rem; color: var(--texto-suave); text-decoration: underline; cursor: pointer; padding: 8px 6px; }
+
+    .mu-resultado { max-width: 820px; margin: 0 auto; scroll-margin-top: 80px; }
+    .mu-resumen { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
+    .mu-numero { font-family: var(--fuente-editorial); font-size: 3.6rem; line-height: 1; color: var(--terracota); }
+    .mu-resumen h2 { font-family: var(--fuente-editorial); font-weight: 500; font-size: 1.4rem; margin: 0 0 4px; color: var(--texto); }
+    .mu-resumen p { margin: 0; color: var(--texto-suave); font-size: 0.95rem; }
+    .mu-leyenda { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+    .mu-chip { display: inline-flex; align-items: center; gap: 7px; background: var(--superficie-suave); color: var(--texto); font-size: 0.82rem; padding: 6px 12px; border-radius: 999px; }
+    .mu-chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .mu-vista { white-space: pre-wrap; word-wrap: break-word; line-height: 1.85; font-size: 1.02rem; color: var(--texto); background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; padding: 18px; }
+    .mu-marca { border-radius: 5px; padding: 2px 3px; cursor: pointer; border-bottom: 2px solid transparent; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+    .mu-marca:focus-visible { outline: 3px solid var(--terracota); outline-offset: 1px; }
+    .mu-marca.c1, .mu-i.c1 { background: rgba(184, 78, 46, 0.2); border-bottom-color: #B84E2E; }
+    .mu-marca.c2, .mu-i.c2 { background: rgba(63, 119, 116, 0.24); border-bottom-color: #3F7774; }
+    .mu-marca.c3, .mu-i.c3 { background: rgba(201, 150, 30, 0.28); border-bottom-color: #C9961E; }
+    .mu-marca.activa { box-shadow: 0 0 0 3px rgba(184, 78, 46, 0.35); }
+    .mu-chip i.c1 { background: #B84E2E; } .mu-chip i.c2 { background: #3F7774; } .mu-chip i.c3 { background: #C9961E; }
+
+    .mu-detalle { margin-top: 14px; padding: 16px 18px; border-radius: 14px; background: var(--superficie-suave); border-left: 5px solid var(--terracota); color: var(--texto); line-height: 1.55; }
+    .mu-detalle strong { display: block; margin-bottom: 4px; }
+    .mu-detalle span { color: var(--texto-suave); font-size: 0.95rem; }
+
+    .mu-lista-tit { font-family: var(--fuente-editorial); font-weight: 500; font-size: 1.25rem; margin: 26px 0 12px; color: var(--texto); }
+    .mu-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .mu-item { background: var(--superficie); border: 1px solid var(--linea); border-radius: 14px; padding: 14px 16px; }
+    .mu-item-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .mu-i { display: inline-block; border-radius: 6px; padding: 2px 8px; font-weight: 600; color: var(--texto); }
+    .mu-veces { font-size: 0.8rem; color: var(--texto-suave); }
+    .mu-item p { margin: 0; color: var(--texto-suave); font-size: 0.93rem; line-height: 1.55; }
+    .mu-aviso { margin-top: 22px; font-size: 0.85rem; line-height: 1.55; color: var(--texto-suave); text-align: center; }
+
+    @media (max-width: 700px) {
+      .mu-tarjeta { padding: 20px 16px; border-radius: 20px; }
+      .mu-barra .boton-principal { width: 100%; }
+      .mu-barra .mu-cuenta { margin-left: 0; width: 100%; text-align: right; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="menu-movil" aria-label="Navegación principal">
+      <a href="index.html" class="sidebar-top">
+        <img src="/logo-icono.png" alt="" width="40" height="40" class="sidebar-logo-icono">
+        <span class="sidebar-logo-texto">Puro<span class="logo-texto-acento">Texto</span></span>
+      </a>
+      <span class="badge-beta">v1.0 Beta</span>
+
+      <nav class="sidebar-nav">
+        <p class="sidebar-grupo-titulo">Jugar</p>
+          <a href="humano-o-ia.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1"></circle><circle cx="15.5" cy="8.5" r="1"></circle><circle cx="8.5" cy="15.5" r="1"></circle><circle cx="15.5" cy="15.5" r="1"></circle></svg>
+            <span>¿Humano o IA?</span>
+            <span class="punto-nuevo" role="img" aria-label="Nuevo"></span>
+          </a>
+        <p class="sidebar-grupo-titulo">Analizar</p>
+          <a href="index.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span>Detector de IA</span>
+          </a>
+          <a href="muletillas.html" class="sidebar-item activo" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path></svg>
+            <span>Detector de muletillas</span>
+          </a>
+          <a href="contador.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"></path><path d="M9 12h11"></path><path d="M9 18h11"></path><path d="M4 6h.01"></path><path d="M4 12h.01"></path><path d="M4 18h.01"></path></svg>
+            <span>Contador de palabras</span>
+          </a>
+          <a href="comparacion.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1.5"></rect><rect x="13" y="3" width="8" height="18" rx="1.5"></rect><path d="M11 9l2 3-2 3"></path></svg>
+            <span>Comparación de Textos</span>
+          </a>
+        <p class="sidebar-grupo-titulo">Escribir</p>
+          <a href="parafraseador.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+            <span>Parafraseador</span>
+          </a>
+          <a href="resumen.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"></path><path d="M4 12h10"></path><path d="M4 18h7"></path></svg>
+            <span>Resumen IA</span>
+          </a>
+          <a href="traductor.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <span>Traductor</span>
+          </a>
+          <a href="gramatica.html" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <span>Verificador de Gramática</span>
+          </a>
+        <p class="sidebar-grupo-titulo">Recursos</p>
+          <a href="index.html#como-funciona" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M10 8l6 4-6 4V8z"></path></svg>
+            <span>Tutoriales</span>
+          </a>
+          <a href="index.html#beneficios" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+            <span>Recursos</span>
+          </a>
+          <a href="index.html#faq" class="sidebar-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span>Preguntas frecuentes</span>
+          </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+                <!-- Acceso a los planes -->
+        <a href="precios.html" class="sidebar-item sidebar-premium">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+          <span>Hazte Premium</span>
+        </a>
+        <!-- Botón de autenticación (cambia según haya sesión activa o no) -->
+        <button type="button" id="btn-auth" class="sidebar-item sidebar-auth">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span>Iniciar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="contenido-principal">
+
+      <div class="topbar-movil">
+        <button type="button" id="btn-menu-movil" class="btn-menu-movil" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-movil">
+          <svg class="icono-hamburguesa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg class="icono-cerrar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="6" y1="18" x2="18" y2="6"></line>
+          </svg>
+        </button>
+        <a href="index.html" class="topbar-logo">
+          <img src="/logo-icono.png" alt="PuroTexto" width="28" height="28">
+          <span>PuroTexto</span>
+        </a>
+      </div>
+
+    <main class="contenedor">
+
+    <!-- ===== DETECTOR DE MULETILLAS DE IA ===== -->
+    <header class="mu-cabecera">
+      <span class="mu-etiqueta">Gratis · Sin límite de usos</span>
+      <h1 class="mu-titulo">Detector de muletillas de IA</h1>
+      <p class="mu-intro">Pegá tu texto y marcamos las frases que más repiten los chatbots, con una sugerencia para cambiarlas. Funciona en tu navegador: tu texto no se envía a ningún lado.</p>
+    </header>
+
+    <section class="tarjeta mu-tarjeta">
+      <label for="mu-texto" class="mu-oculto" style="position:absolute;left:-9999px;">Tu texto</label>
+      <textarea id="mu-texto" class="mu-texto" placeholder="Pegá acá tu texto (un email, un post, un ensayo...)"></textarea>
+      <div class="mu-barra">
+        <button type="button" id="mu-analizar" class="boton-principal">Detectar muletillas</button>
+        <button type="button" id="mu-ejemplo" class="boton-secundario">Probar con un ejemplo</button>
+        <button type="button" id="mu-limpiar" class="mu-limpiar">Limpiar</button>
+        <span class="mu-cuenta" id="mu-cuenta">0 palabras</span>
+      </div>
+    </section>
+
+    <section id="mu-resultado" class="mu-resultado" tabindex="-1" hidden>
+      <div class="tarjeta mu-tarjeta" style="margin-bottom: 0;">
+        <div class="mu-resumen">
+          <div class="mu-numero" id="mu-numero">0</div>
+          <div>
+            <h2 id="mu-veredicto"></h2>
+            <p id="mu-detalle-resumen"></p>
+          </div>
+        </div>
+        <div class="mu-leyenda" id="mu-leyenda"></div>
+        <div class="mu-vista" id="mu-vista"></div>
+        <div class="mu-detalle" id="mu-detalle" role="status" aria-live="polite"></div>
+        <div id="mu-lista-caja" hidden>
+          <h2 class="mu-lista-tit">Cómo cambiarlas</h2>
+          <ul class="mu-lista" id="mu-lista"></ul>
+        </div>
+        <p class="mu-aviso">Estas frases las usan mucho los chatbots, pero las personas también las escribimos. Es una pista para revisar tu estilo, no una prueba de que el texto lo escribió una IA.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="pie fade-in">
+    <div class="pie-contenido">
+      <div class="pie-columnas">
+        <div class="pie-columna">
+          <h3 class="pie-columna-titulo">Herramientas</h3>
+          <ul>
+            <li><a href="index.html">Detector de IA</a></li>
+            <li><a href="contador.html">Contador de palabras</a></li>
+            <li><a href="parafraseador.html">Parafraseador</a></li>
+            <li><a href="resumen.html">Resumen IA</a></li>
+            <li><a href="traductor.html">Traductor</a></li>
+            <li><a href="gramatica.html">Verificador de Gramática</a></li>
+            <li><a href="comparacion.html">Comparación de Textos</a></li>
+            <li><a href="muletillas.html">Detector de muletillas</a></li>
+            <li><a href="humano-o-ia.html">¿Humano o IA?</a></li>
+          </ul>
+        </div>
+
+        <div class="pie-columna">
+          <h3 class="pie-columna-titulo">PuroTexto</h3>
+          <ul>
+            <li><a href="acerca.html">Acerca de</a></li>
+            <li><a href="precios.html">Precios</a></li>
+            <li><a href="articulos.html">Artículos</a></li>
+            <li><a href="contacto.html">Contacto</a></li>
+          </ul>
+        </div>
+
+        <div class="pie-columna">
+          <h3 class="pie-columna-titulo">Legal</h3>
+          <ul>
+            <li><a href="privacidad.html">Política de Privacidad</a></li>
+            <li><a href="terminos.html">Términos de Uso</a></li>
+            <li><a href="privacidad.html#cookies">Aviso de Cookies</a></li>
+          </ul>
+        </div>
+
+        <div class="pie-columna">
+          <h3 class="pie-columna-titulo">Seguinos</h3>
+          <div class="pie-redes">
+            <a href="https://www.instagram.com/purotexto.oficial/" class="pie-red" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle></svg>
+            </a>
+            <a href="https://www.tiktok.com/@purotexto.oficial" class="pie-red" aria-label="TikTok" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4v9.5a3.5 3.5 0 1 1-3.5-3.5"></path><path d="M16 4c0 2.5 2 4.5 4.5 4.5"></path></svg>
+            </a>
+            <a href="#" class="pie-red" aria-label="X (Twitter)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="4" x2="20" y2="20"></line><line x1="20" y1="4" x2="4" y2="20"></line></svg>
+            </a>
+            <a href="#" class="pie-red" aria-label="LinkedIn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3"></rect><line x1="7" y1="10" x2="7" y2="17"></line><circle cx="7" cy="6.5" r="1" fill="currentColor" stroke="none"></circle><path d="M11 17v-4.5a2.5 2.5 0 0 1 5 0V17"></path><line x1="11" y1="10" x2="11" y2="17"></line></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="pie-inferior">
+        <p>© <span id="anio">2026</span> PuroTexto. Todos los derechos reservados.</p>
+        <p>Hecho con 💚 en Argentina</p>
+      </div>
+    </div>
+  </footer>
+
+    </div><!-- /.contenido-principal -->
+  </div><!-- /.app-layout -->
+
+  <div class="modal-overlay" id="modal-auth" hidden>
+    <div class="tarjeta modal-tarjeta" role="dialog" aria-modal="true" aria-label="Cuenta de PuroTexto">
+      <button type="button" id="btn-cerrar-modal" class="modal-cerrar" aria-label="Cerrar">✕</button>
+
+      <!-- Vista: hay una sesión activa -->
+      <div id="vista-cuenta" hidden>
+        <h2 class="modal-titulo">Mi cuenta</h2>
+        <p class="modal-cuenta-email" id="cuenta-email"></p>
+        <button type="button" id="btn-cerrar-sesion" class="boton-principal" style="width: 100%; justify-content: center;">Cerrar sesión</button>
+      </div>
+
+      <!-- Vista: login / registro -->
+      <div id="vista-auth">
+        <button type="button" id="btn-google" class="boton-google">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12s5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24s8.955,20,20,20s20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"></path>
+            <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"></path>
+            <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"></path>
+            <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571c0.001-0.001,0.002-0.001,0.003-0.002l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"></path>
+          </svg>
+          Continuar con Google
+        </button>
+
+        <div class="modal-separador"><span>o con tu email</span></div>
+
+        <div class="modal-tabs" role="tablist">
+          <button type="button" id="tab-login" class="modal-tab activo" role="tab" data-modo="login">Iniciar sesión</button>
+          <button type="button" id="tab-registro" class="modal-tab" role="tab" data-modo="registro">Registrarme</button>
+        </div>
+
+        <form id="form-auth" novalidate>
+          <div class="campo">
+            <label class="campo-titulo" for="auth-email">Email</label>
+            <input type="email" id="auth-email" required autocomplete="email">
+          </div>
+          <div class="campo">
+            <label class="campo-titulo" for="auth-password">Contraseña</label>
+            <div class="campo-password-wrap">
+              <input type="password" id="auth-password" required minlength="8" autocomplete="current-password">
+              <button type="button" id="btn-toggle-password" class="btn-toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">
+                <svg class="icono-ojo-abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="icono-ojo-cerrado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a19.6 19.6 0 0 1 5.06-6.06M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 8 11 8a19.6 19.6 0 0 1-2.19 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="auth-captcha" style="display:flex;justify-content:center;"></div>
+
+          <p id="auth-error" class="modal-error" hidden></p>
+
+          <button type="submit" id="btn-auth-submit" class="boton-principal" style="width: 100%; justify-content: center;">Iniciar sesión</button>
+        </form>
+
+        <p class="modal-nota">Al registrarte creás una cuenta con email y contraseña. No compartimos tus datos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+     LÓGICA JAVASCRIPT (Ubicado al final del body)
+     ========================================================================== -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         VARIABLE GLOBAL: si el usuario prefiere reducir el movimiento
+         ---------------------------------------------------------------------- */
+      var reducirMovimiento = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      /* ----------------------------------------------------------------------
+         MENÚ HAMBURGUESA (mobile, < 600px)
+         ---------------------------------------------------------------------- */
+      (function () {
+        var btnMenu = document.getElementById('btn-menu-movil');
+        var menu = document.getElementById('menu-movil');
+        if (!btnMenu || !menu) return;
+
+        function abrirMenu() {
+          menu.classList.add('abierto');
+          btnMenu.setAttribute('aria-expanded', 'true');
+          btnMenu.setAttribute('aria-label', 'Cerrar menú');
+        }
+        function cerrarMenu() {
+          menu.classList.remove('abierto');
+          btnMenu.setAttribute('aria-expanded', 'false');
+          btnMenu.setAttribute('aria-label', 'Abrir menú');
+        }
+
+        btnMenu.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (menu.classList.contains('abierto')) cerrarMenu(); else abrirMenu();
+        });
+
+        // Cerrar al hacer clic en cualquier enlace del menú
+        Array.prototype.forEach.call(menu.querySelectorAll('a'), function (enlace) {
+          enlace.addEventListener('click', cerrarMenu);
+        });
+
+        // Cerrar al hacer clic afuera del menú y del botón
+        document.addEventListener('click', function (e) {
+          if (!menu.classList.contains('abierto')) return;
+          if (menu.contains(e.target) || btnMenu.contains(e.target)) return;
+          cerrarMenu();
+        });
+
+        // Cerrar con la tecla Escape
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') cerrarMenu();
+        });
+      })();
+      /* ----------------------------------------------------------------------
+         SUPABASE: autenticación (login / registro / cerrar sesión)
+         ---------------------------------------------------------------------- */
+      (function () {
+        var SUPABASE_URL = 'https://bprvlyzdnsykwjamumhw.supabase.co';
+        var SUPABASE_KEY = 'sb_publishable_KkrHOVTWjZfFbX7Yz_SwMQ_O8xLbFlx';
+
+        if (typeof supabase === 'undefined') {
+          console.warn('No se pudo cargar el cliente de Supabase (revisá la conexión a internet).');
+          return;
+        }
+        var supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        var btnAuth = document.getElementById('btn-auth');
+        var modal = document.getElementById('modal-auth');
+        var btnCerrarModal = document.getElementById('btn-cerrar-modal');
+        var vistaAuth = document.getElementById('vista-auth');
+        var vistaCuenta = document.getElementById('vista-cuenta');
+        var cuentaEmail = document.getElementById('cuenta-email');
+        var btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
+        var tabLogin = document.getElementById('tab-login');
+        var tabRegistro = document.getElementById('tab-registro');
+        var formAuth = document.getElementById('form-auth');
+        var inputEmail = document.getElementById('auth-email');
+        var inputPassword = document.getElementById('auth-password');
+        var btnTogglePassword = document.getElementById('btn-toggle-password');
+        var btnGoogle = document.getElementById('btn-google');
+        var authError = document.getElementById('auth-error');
+        var btnSubmit = document.getElementById('btn-auth-submit');
+        if (!btnAuth || !modal || !formAuth) return;
+
+        var modoActual = 'login';
+        var sesionActual = null;
+
+        function mostrarError(mensaje) {
+          authError.textContent = mensaje;
+          authError.hidden = false;
+        }
+        function ocultarError() {
+          authError.hidden = true;
+        }
+
+        function cambiarModo(modo) {
+          modoActual = modo;
+          ocultarError();
+          var esLogin = modo === 'login';
+          tabLogin.classList.toggle('activo', esLogin);
+          tabRegistro.classList.toggle('activo', !esLogin);
+          btnSubmit.textContent = esLogin ? 'Iniciar sesión' : 'Crear cuenta';
+          inputPassword.setAttribute('autocomplete', esLogin ? 'current-password' : 'new-password');
+        }
+        tabLogin.addEventListener('click', function () { cambiarModo('login'); });
+        tabRegistro.addEventListener('click', function () { cambiarModo('registro'); });
+
+        if (btnTogglePassword) {
+          btnTogglePassword.addEventListener('click', function () {
+            var oculta = inputPassword.type === 'password';
+            inputPassword.type = oculta ? 'text' : 'password';
+            btnTogglePassword.setAttribute('aria-pressed', oculta ? 'true' : 'false');
+            btnTogglePassword.setAttribute('aria-label', oculta ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            btnTogglePassword.querySelector('.icono-ojo-abierto').hidden = oculta;
+            btnTogglePassword.querySelector('.icono-ojo-cerrado').hidden = !oculta;
+          });
+        }
+
+        if (btnGoogle) {
+          btnGoogle.addEventListener('click', function () {
+            ocultarError();
+            btnGoogle.disabled = true;
+
+            supabaseClient.auth.signInWithOAuth({
+              provider: 'google',
+              options: { redirectTo: 'https://purotexto.com' }
+            }).then(function (resultado) {
+              // Si signInWithOAuth funciona, el navegador redirige a Google y
+              // esta línea no llega a ejecutarse. Si llega, es porque falló.
+              if (resultado.error) {
+                mostrarError(resultado.error.message || 'No pudimos conectar con Google. Probá de nuevo.');
+                btnGoogle.disabled = false;
+              }
+            }).catch(function () {
+              mostrarError('No pudimos conectar con Google. Probá de nuevo.');
+              btnGoogle.disabled = false;
+            });
+          });
+        }
+
+        function actualizarBotonAuth() {
+          var etiquetaAuth = btnAuth.querySelector('span');
+          (etiquetaAuth || btnAuth).textContent = sesionActual ? 'Mi cuenta' : 'Iniciar sesión';
+        }
+
+        function abrirModal() {
+          ocultarError();
+          if (sesionActual) {
+            // Con sesión iniciada, "Mi cuenta" va directo a la página de cuenta
+            window.location.href = 'cuenta.html';
+            return;
+          } else {
+            vistaCuenta.hidden = true;
+            vistaAuth.hidden = false;
+            formAuth.reset();
+            cambiarModo('login');
+            if (btnTogglePassword) {
+              inputPassword.type = 'password';
+              btnTogglePassword.setAttribute('aria-pressed', 'false');
+              btnTogglePassword.setAttribute('aria-label', 'Mostrar contraseña');
+              btnTogglePassword.querySelector('.icono-ojo-abierto').hidden = false;
+              btnTogglePassword.querySelector('.icono-ojo-cerrado').hidden = true;
+            }
+          }
+          modal.hidden = false;
+          if (window.PTCaptcha) window.PTCaptcha.preparar();
+          document.body.style.overflow = 'hidden';
+        }
+        function cerrarModal() {
+          modal.hidden = true;
+          document.body.style.overflow = '';
+        }
+
+        btnAuth.addEventListener('click', abrirModal);
+        btnCerrarModal.addEventListener('click', cerrarModal);
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) cerrarModal();
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !modal.hidden) cerrarModal();
+        });
+
+        formAuth.addEventListener('submit', function (e) {
+          e.preventDefault();
+          ocultarError();
+
+          var email = inputEmail.value.trim();
+          var password = inputPassword.value;
+          if (!email || !password) {
+            mostrarError('Completá tu email y tu contraseña.');
+            return;
+          }
+          if (modoActual === 'registro' && (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password))) {
+            mostrarError('La contraseña tiene que tener al menos 8 caracteres, con letras y números.');
+            return;
+          }
+
+          var captchaToken = (window.PTCaptcha && window.PTCaptcha.token()) || '';
+          if (!captchaToken) {
+            if (window.PTCaptcha) window.PTCaptcha.preparar();
+            mostrarError('Estamos verificando que sos una persona. Esperá un segundo y probá de nuevo.');
+            return;
+          }
+
+          btnSubmit.disabled = true;
+          var textoOriginal = btnSubmit.textContent;
+          btnSubmit.textContent = 'Un momento...';
+
+          var promesa = modoActual === 'login'
+            ? supabaseClient.auth.signInWithPassword({ email: email, password: password, options: { captchaToken: captchaToken } })
+            : supabaseClient.auth.signUp({ email: email, password: password, options: { captchaToken: captchaToken } });
+
+          promesa.then(function (resultado) {
+            if (resultado.error) {
+              mostrarError((window.PTCaptcha ? window.PTCaptcha.traducir(resultado.error.message) : resultado.error.message) || 'No pudimos completar la operación.');
+              return;
+            }
+            if (modoActual === 'registro' && !resultado.data.session) {
+              // El proyecto tiene activada la confirmación por email: no queda logueado al toque.
+              // Para que el registro loguee de inmediato, hay que desactivar "Confirm email"
+              // en el panel de Supabase (Authentication → Providers → Email).
+              mostrarError('Te registramos. Revisá tu email para confirmar la cuenta antes de poder iniciar sesión.');
+              return;
+            }
+            cerrarModal();
+          }).catch(function () {
+            mostrarError('No pudimos conectar con el servidor. Probá de nuevo en un momento.');
+          }).finally(function () {
+            if (window.PTCaptcha) window.PTCaptcha.reiniciar();
+            btnSubmit.disabled = false;
+            btnSubmit.textContent = textoOriginal;
+          });
+        });
+
+        if (btnCerrarSesion) {
+          btnCerrarSesion.addEventListener('click', function () {
+            supabaseClient.auth.signOut().then(function () {
+              cerrarModal();
+            });
+          });
+        }
+
+        // Mantiene el botón sincronizado con el estado real de la sesión
+        supabaseClient.auth.onAuthStateChange(function (_evento, session) {
+          sesionActual = session;
+          actualizarBotonAuth();
+        });
+        supabaseClient.auth.getSession().then(function (resultado) {
+          sesionActual = resultado.data.session;
+          actualizarBotonAuth();
+        });
+      })();
+      /* ----------------------------------------------------------------------
+         5. INTERSECTION OBSERVER PARA FADE-IN EN SCROLL
+         ---------------------------------------------------------------------- */
+      if (!reducirMovimiento && 'IntersectionObserver' in window) {
+        var opcionesObserver = {
+          root: null,
+          rootMargin: '0px 0px -50px 0px',
+          threshold: 0.15
+        };
+
+        var observadorScroll = new IntersectionObserver(function (entradas, observer) {
+          entradas.forEach(function (entrada) {
+            if (entrada.isIntersecting) {
+              entrada.target.classList.add('visible');
+              observer.unobserve(entrada.target); // Dejar de observar una vez visible
+            }
+          });
+        }, opcionesObserver);
+
+        // Se observan explícitamente todas las secciones con la clase .fade-in
+        var elementosFade = document.querySelectorAll('.fade-in');
+        elementosFade.forEach(function (elemento) {
+          observadorScroll.observe(elemento);
+        });
+      } else {
+        // En caso de reducción de movimiento o falta de soporte, hacer visibles de inmediato
+        var elementosFade = document.querySelectorAll('.fade-in');
+        elementosFade.forEach(function (elemento) {
+          elemento.classList.add('visible');
+        });
+      }
+      var anio = document.getElementById('anio');
+      if (anio) anio.textContent = new Date().getFullYear();
+    });
+  </script>
+  <script>
+    /* ==========================================================================
+       DETECTOR DE MULETILLAS DE IA (todo en el navegador, sin IA ni servidor)
+       Para sumar frases: agregá una línea a ENTRADAS con este formato:
+         ["frase", categoría, "sugerencia"],
+       - categoría: 1 = relleno y conectores, 2 = frases de chatbot, 3 = palabras infladas
+       - Con {a|b|c} podés poner variantes: "es importante {destacar|resaltar}"
+       ======================================================================== */
+    (function () {
+      'use strict';
+
+      var CATEGORIAS = { 1: 'Relleno y conectores', 2: 'Frases de chatbot', 3: 'Palabras infladas' };
+
+      var S_DEST = 'Borrala y empezá directo con la idea. Si querés remarcar algo, decilo con tus palabras (por ejemplo, «lo clave es…»).';
+      var S_CHAT = 'Suena a chatbot atendiendo un reclamo. Si lo escribís vos, sacala o decilo con tus palabras.';
+      var S_ARR = 'Arranque típico de IA. Empezá con el dato o la idea concreta.';
+
+      var ENTRADAS = [
+        /* ---- 1. Relleno y conectores ---- */
+        ['es importante {destacar|resaltar|mencionar|señalar|subrayar|recordar|notar|aclarar|tener en cuenta|considerar|entender|comprender}', 1, S_DEST],
+        ['cabe {destacar|resaltar|mencionar|señalar|subrayar|recordar|aclarar|notar}', 1, S_DEST],
+        ['vale la pena {destacar|resaltar|mencionar|señalar|subrayar|recordar|notar}', 1, S_DEST],
+        ['{en definitiva|en resumen|en conclusión|en síntesis|en pocas palabras|para concluir|para finalizar|para resumir}', 1, 'Cerrá con tu idea final sin anunciar que vas a resumir. Podés probar con «al final» o ir directo a la conclusión.'],
+        ['no obstante', 1, 'Probá con «pero», «igual» o «aun así».'],
+        ['por otro lado', 1, 'Probá con «además», «y», o empezá la frase directo.'],
+        ['asimismo', 1, 'Probá con «también» o «además».'],
+        ['dicho esto', 1, 'Probá con «igual» o «pero», o pasá directo a la idea siguiente.'],
+        ['por ende', 1, 'Probá con «entonces» o «por eso».'],
+        ['es por {ello|esto|eso} que', 1, 'Probá con «por eso».'],
+        ['{en este sentido|en tal sentido}', 1, 'Casi siempre se puede borrar sin perder nada.'],
+        ['{teniendo|tomando} en cuenta lo anterior', 1, 'Borrala: por el contexto ya se entiende.'],
+        ['{en el marco de|en el contexto de|en el ámbito de|en el seno de}', 1, 'Probá con «en», «durante» o «dentro de».'],
+        ['de cara a', 1, 'Probá con «para» o «pensando en».'],
+        ['en pos de', 1, 'Probá con «para» o «buscando».'],
+        ['radica en', 1, 'Probá con «está en» o «es».'],
+        ['en última instancia', 1, 'Probá con «al final» o «a fin de cuentas».'],
+        ['{en la actualidad|en el mundo actual|en la era digital|en la era de la información|en los tiempos que corren}', 1, S_ARR],
+        ['en un mundo cada vez más {conectado|globalizado|digital|competitivo|acelerado}', 1, S_ARR],
+        ['en {este artículo|esta guía|este texto} {exploraremos|veremos|analizaremos|descubrirás|aprenderás}', 1, 'Anunciar lo que vas a decir suele estar de más: empezá directo con el contenido.'],
+
+        /* ---- 2. Frases de chatbot ---- */
+        ['entiendo {tu|su} {frustración|preocupación|molestia|situación|inquietud}', 2, S_CHAT],
+        ['entiendo cómo {te sientes|te sentís|se siente}', 2, S_CHAT],
+        ['{lamento|siento} {la confusión|los inconvenientes|las molestias|que te sientas así|que estés pasando por esto}', 2, S_CHAT],
+        ['{disculpa|disculpá|disculpe} las molestias', 2, S_CHAT],
+        ['espero que esto {te|le} {sea útil|sirva|ayude|sea de ayuda}', 2, S_CHAT],
+        ['{espero haberte ayudado|espero haber sido de ayuda|espero haber resuelto tu duda}', 2, S_CHAT],
+        ['no dudes en {contactarme|escribirme|consultarme|preguntarme|consultar|preguntar|contactarnos|escribirnos|avisarme}', 2, S_CHAT],
+        ['estaré {encantado|encantada|feliz|contento|contenta} de ayudarte', 2, S_CHAT],
+        ['{estoy aquí|estoy acá} para {ayudarte|ayudarlo|ayudarla|ayudar}', 2, S_CHAT],
+        ['{aquí tienes|aquí tiene}', 2, 'Típico de respuesta de chatbot. Entregá el contenido sin presentarlo.'],
+        ['{como modelo de lenguaje|como inteligencia artificial|como asistente virtual|como asistente de ia}', 2, 'Esto delata a un chatbot. Sacala de tu texto.'],
+        ['{es una excelente pregunta|excelente pregunta|gran pregunta|muy buena pregunta}', 2, 'Los chatbots elogian la pregunta antes de responder. Respondé directo.'],
+        ['si {necesitas|necesitás|requieres|requerís} más {información|ayuda|detalles}', 2, S_CHAT],
+        ['si {tienes|tenés} alguna {otra pregunta|duda|consulta}', 2, S_CHAT],
+        ['si {tienes|tenés} más {preguntas|dudas|consultas}', 2, S_CHAT],
+        ['quedo a {tu|su} disposición', 2, S_CHAT],
+        ['es {completamente|totalmente|perfectamente} {normal|comprensible|natural} {sentirse|que}', 2, S_CHAT],
+        ['es comprensible que', 2, S_CHAT],
+        ['{recuerda|recordá} que cada {persona|caso} es {única|único|diferente|distinto|distinta}', 2, S_CHAT],
+
+        /* ---- 3. Palabras infladas ---- */
+        ['{juega|jugó|desempeña|desempeñó|cumple} un {papel|rol} {fundamental|crucial|clave|importante|esencial|vital|central}', 3, 'Probá con un verbo concreto: «ayuda a», «sirve para», «pesa mucho en».'],
+        ['{tiene|tuvo|genera|ha tenido} un impacto {significativo|profundo|importante|enorme}', 3, 'Contá cuál es el impacto concreto en vez de decir que existe.'],
+        ['resulta {fundamental|crucial|esencial|clave|evidente|necesario|imprescindible}', 3, 'Probá con «es» o, mejor, explicá por qué importa.'],
+        ['es {fundamental|crucial|esencial|vital|imprescindible} que', 3, 'Probá con «conviene», «tenés que» o «lo mejor es».'],
+        ['{sin lugar a dudas|sin duda alguna|es innegable que|no cabe duda de que|no cabe duda que}', 3, 'Si estás seguro, afirmalo sin adornos.'],
+        ['en constante {evolución|cambio|crecimiento|transformación}', 3, 'Relleno: contá qué cambió y cuándo.'],
+        ['{una amplia gama de|un amplio abanico de|un abanico de|una vasta gama de|una gran variedad de|un sinfín de|una multitud de}', 3, 'Probá con «muchos» o «varios», o nombrá dos ejemplos concretos.'],
+        ['se {erige|posiciona|consolida} como', 3, 'Probá con «es».'],
+        ['{piedra angular|pilar fundamental}', 3, 'Probá con «base» o «lo más importante».'],
+        ['{multifacético|multifacética|holístico|holística|sinergia|sinergias|ecosistema}', 3, 'Palabra inflada: usá una más simple y cotidiana.'],
+        ['{sumergirse|adentrarse|embarcarse} en', 3, 'Probá con «meterse en», «entrar en» o «ver».'],
+        ['{desbloquear|liberar} el potencial', 3, 'Probá con «aprovechar», o decí qué se logra en concreto.'],
+        ['al siguiente nivel', 3, 'Probá con «mejorar», y decí cuánto o cómo.'],
+        ['panorama {actual|cambiante|digital}', 3, 'Probá con «hoy» o «la situación actual».']
+      ];
+
+      var EJEMPLO = 'En el mundo actual, la tecnología desempeña un papel fundamental en nuestras vidas. Es importante destacar que su impacto abarca una amplia gama de ámbitos. No obstante, cabe señalar que también plantea desafíos.\n\nEn definitiva, resulta fundamental adoptar un enfoque equilibrado. Espero que esto te sea de ayuda. ¡No dudes en consultarme si tenés alguna otra pregunta!';
+
+      /* ---------- Utilidades ---------- */
+      function norm(s) {
+        var out = '';
+        for (var i = 0; i < s.length; i++) {
+          var c = s.charAt(i);
+          var b = (c === 'ñ' || c === 'Ñ') ? 'ñ' : c.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          b = b.toLowerCase();
+          out += (b.length === 1) ? b : c;
+        }
+        return out;
+      }
+      function esLetra(c) { return /[a-z0-9ñ]/.test(c); }
+
+      function expandir(p) {
+        var m = /\{([^{}]*)\}/.exec(p);
+        if (!m) return [p];
+        var res = [];
+        m[1].split('|').forEach(function (op) {
+          expandir(p.slice(0, m.index) + op + p.slice(m.index + m[0].length)).forEach(function (x) { res.push(x); });
+        });
+        return res;
+      }
+
+      var PATRONES = [];
+      ENTRADAS.forEach(function (e) {
+        expandir(e[0]).forEach(function (frase) {
+          PATRONES.push({ n: norm(frase), cat: e[1], sug: e[2] });
+        });
+      });
+      PATRONES.sort(function (a, b) { return b.n.length - a.n.length; });
+
+      function buscar(texto) {
+        var t = norm(texto);
+        var ocupado = new Uint8Array(t.length);
+        var hits = [];
+        PATRONES.forEach(function (p) {
+          var i = 0;
+          while ((i = t.indexOf(p.n, i)) !== -1) {
+            var fin = i + p.n.length;
+            var ok = (i === 0 || !esLetra(t.charAt(i - 1))) && (fin === t.length || !esLetra(t.charAt(fin)));
+            if (ok) {
+              for (var k = i; k < fin; k++) { if (ocupado[k]) { ok = false; break; } }
+            }
+            if (ok) {
+              for (var j = i; j < fin; j++) ocupado[j] = 1;
+              hits.push({ ini: i, fin: fin, p: p });
+            }
+            i += 1;
+          }
+        });
+        hits.sort(function (a, b) { return a.ini - b.ini; });
+        return hits;
+      }
+
+      /* ---------- Pantalla ---------- */
+      function $(id) { return document.getElementById(id); }
+      var campo = $('mu-texto');
+
+      function contarPalabras(t) {
+        var m = t.trim().match(/\S+/g);
+        return m ? m.length : 0;
+      }
+      campo.addEventListener('input', function () {
+        var n = contarPalabras(campo.value);
+        $('mu-cuenta').textContent = n + (n === 1 ? ' palabra' : ' palabras');
+      });
+
+      function mostrarDetalle(texto, sug, cat) {
+        var caja = $('mu-detalle');
+        caja.textContent = '';
+        var s = document.createElement('strong');
+        s.textContent = '«' + texto + '» · ' + CATEGORIAS[cat];
+        var d = document.createElement('span');
+        d.textContent = sug;
+        caja.appendChild(s);
+        caja.appendChild(d);
+      }
+
+      function analizar() {
+        var texto = campo.value;
+        var palabras = contarPalabras(texto);
+        if (!palabras) { campo.focus(); return; }
+        var hits = buscar(texto);
+
+        /* Texto con marcas */
+        var vista = $('mu-vista');
+        vista.textContent = '';
+        var pos = 0, marcas = [];
+        hits.forEach(function (h, idx) {
+          if (h.ini > pos) vista.appendChild(document.createTextNode(texto.slice(pos, h.ini)));
+          var m = document.createElement('span');
+          m.className = 'mu-marca c' + h.p.cat;
+          m.tabIndex = 0;
+          m.setAttribute('role', 'button');
+          m.textContent = texto.slice(h.ini, h.fin);
+          var activar = function () {
+            marcas.forEach(function (x) { x.classList.remove('activa'); });
+            m.classList.add('activa');
+            mostrarDetalle(m.textContent, h.p.sug, h.p.cat);
+          };
+          m.addEventListener('click', activar);
+          m.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activar(); } });
+          marcas.push(m);
+          vista.appendChild(m);
+          pos = h.fin;
+        });
+        if (pos < texto.length) vista.appendChild(document.createTextNode(texto.slice(pos)));
+
+        /* Resumen */
+        var total = hits.length;
+        var cada100 = total / palabras * 100;
+        $('mu-numero').textContent = total;
+        var veredicto;
+        if (total === 0) veredicto = '¡Ni una! Tu texto se lee natural 🎉';
+        else if (cada100 < 1.5) veredicto = 'Muy pocas. Se lee bastante natural 👌';
+        else if (cada100 < 4) veredicto = 'Hay varias muletillas. Un repaso y listo ✍️';
+        else veredicto = 'Suena a piloto automático 🤖';
+        $('mu-veredicto').textContent = veredicto;
+        $('mu-detalle-resumen').textContent = total === 0
+          ? 'No encontramos ninguna de las frases que más repiten los chatbots.'
+          : (total === 1 ? 'muletilla' : 'muletillas') + ' en ' + palabras + ' palabras. Tocá una frase marcada para ver cómo cambiarla.';
+
+        /* Leyenda por categoría */
+        var ley = $('mu-leyenda');
+        ley.textContent = '';
+        [1, 2, 3].forEach(function (c) {
+          var cant = hits.filter(function (h) { return h.p.cat === c; }).length;
+          if (!cant) return;
+          var chip = document.createElement('span');
+          chip.className = 'mu-chip';
+          var punto = document.createElement('i');
+          punto.className = 'c' + c;
+          chip.appendChild(punto);
+          chip.appendChild(document.createTextNode(CATEGORIAS[c] + ': ' + cant));
+          ley.appendChild(chip);
+        });
+
+        /* Detalle inicial */
+        var detalle = $('mu-detalle');
+        detalle.textContent = '';
+        if (total) {
+          mostrarDetalle(texto.slice(hits[0].ini, hits[0].fin), hits[0].p.sug, hits[0].p.cat);
+          marcas[0].classList.add('activa');
+        } else {
+          detalle.hidden = true;
+        }
+        if (total) detalle.hidden = false;
+
+        /* Lista agrupada */
+        var grupos = {}, orden = [];
+        hits.forEach(function (h) {
+          var clave = norm(texto.slice(h.ini, h.fin));
+          if (!grupos[clave]) { grupos[clave] = { texto: texto.slice(h.ini, h.fin).toLowerCase(), cat: h.p.cat, sug: h.p.sug, n: 0 }; orden.push(clave); }
+          grupos[clave].n++;
+        });
+        orden.sort(function (a, b) { return grupos[b].n - grupos[a].n; });
+        var lista = $('mu-lista');
+        lista.textContent = '';
+        orden.forEach(function (k) {
+          var g = grupos[k];
+          var li = document.createElement('li');
+          li.className = 'mu-item';
+          var cab = document.createElement('div');
+          cab.className = 'mu-item-cab';
+          var frase = document.createElement('span');
+          frase.className = 'mu-i c' + g.cat;
+          frase.textContent = g.texto;
+          var veces = document.createElement('span');
+          veces.className = 'mu-veces';
+          veces.textContent = (g.n === 1 ? '1 vez' : g.n + ' veces') + ' · ' + CATEGORIAS[g.cat];
+          cab.appendChild(frase);
+          cab.appendChild(veces);
+          var p = document.createElement('p');
+          p.textContent = g.sug;
+          li.appendChild(cab);
+          li.appendChild(p);
+          lista.appendChild(li);
+        });
+        $('mu-lista-caja').hidden = !total;
+
+        var res = $('mu-resultado');
+        res.hidden = false;
+        res.scrollIntoView({ block: 'start' });
+      }
+
+      $('mu-analizar').addEventListener('click', analizar);
+      campo.addEventListener('paste', function () { setTimeout(analizar, 0); });
+      $('mu-ejemplo').addEventListener('click', function () {
+        campo.value = EJEMPLO;
+        campo.dispatchEvent(new Event('input'));
+        analizar();
+      });
+      $('mu-limpiar').addEventListener('click', function () {
+        campo.value = '';
+        campo.dispatchEvent(new Event('input'));
+        $('mu-resultado').hidden = true;
+        campo.focus();
+      });
+    })();
+  </script>
+</body>
+</html>
