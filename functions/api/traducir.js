@@ -80,7 +80,7 @@ const ESPERA_SUPABASE_MS = 8000;
 const IDIOMA_POR_DEFECTO = 'en';
 const NOMBRES_IDIOMA = {
   es: 'español',
-  en: 'inglés',
+  en: 'inglés estadounidense (inglés de Estados Unidos, con ortografía, vocabulario y expresiones americanas)',
   pt: 'portugués',
   it: 'italiano',
   fr: 'francés',
