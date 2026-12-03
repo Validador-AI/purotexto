@@ -952,9 +952,15 @@
               errores.forEach(function (error) { gramListaErrores.appendChild(tarjetaDeError(error)); });
             }
 
+            fijarCargando(false); // saca el cartel de carga antes de desplazar: si no, la página se corre después del scroll
             gramResultados.hidden = false;
-            gramResultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
-            gramResultados.focus({ preventScroll: true });
+            gramResultados.style.scrollMarginTop = '84px'; // deja lugar arriba para la barra de PuroTexto
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                gramResultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
+                gramResultados.focus({ preventScroll: true });
+              });
+            });
           } catch (err) {
             if (err instanceof TypeError) {
               mostrarError('No pudimos conectarnos con el servidor. Revisá tu conexión a internet y probá de nuevo.');

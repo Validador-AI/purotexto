@@ -1559,8 +1559,14 @@
           })(performance.now());
         }
 
-        resultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
-        resultados.focus({ preventScroll: true });
+        fijarCargando(false); // saca el cartel de carga antes de desplazar: si no, la página se corre después del scroll
+        resultados.style.scrollMarginTop = '84px'; // deja lugar arriba para la barra de PuroTexto
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            resultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
+            resultados.focus({ preventScroll: true });
+          });
+        });
       }
 
       /* ----------------------------------------------------------------------

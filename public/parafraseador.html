@@ -909,9 +909,15 @@
 
             paraOriginal.textContent = texto;
             paraHumanizado.textContent = datos.reescrito;
+            fijarCargando(false); // saca el cartel de carga antes de desplazar: si no, la página se corre después del scroll
             paraResultados.hidden = false;
-            paraResultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
-            paraResultados.focus({ preventScroll: true });
+            paraResultados.style.scrollMarginTop = '84px'; // deja lugar arriba para la barra de PuroTexto
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                paraResultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
+                paraResultados.focus({ preventScroll: true });
+              });
+            });
           } catch (err) {
             if (err instanceof TypeError) {
               mostrarError('No pudimos conectarnos con el servidor. Revisá tu conexión a internet y probá de nuevo.');

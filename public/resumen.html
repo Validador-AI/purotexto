@@ -948,9 +948,15 @@
                 nombreArchivo: 'purotexto-resumen'
               });
             }
+            fijarCargando(false); // saca el cartel de carga antes de desplazar: si no, la página se corre después del scroll
             resResultados.hidden = false;
-            resResultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
-            resResultados.focus({ preventScroll: true });
+            resResultados.style.scrollMarginTop = '84px'; // deja lugar arriba para la barra de PuroTexto
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                resResultados.scrollIntoView({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' });
+                resResultados.focus({ preventScroll: true });
+              });
+            });
           } catch (err) {
             if (err instanceof TypeError) {
               mostrarError('No pudimos conectarnos con el servidor. Revisá tu conexión a internet y probá de nuevo.');
