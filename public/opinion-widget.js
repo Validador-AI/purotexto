@@ -13,11 +13,11 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '.pt-op{margin:28px auto 0;max-width:560px;padding:18px 20px;border-radius:16px;' +
+    '.pt-op{margin:44px auto 0;max-width:440px;padding:22px 20px;border-radius:16px;' +
     'background:var(--superficie,#F5EFE7);border:1px solid var(--linea,#D2C4AF);text-align:center;color:#264B4A}' +
     '.pt-op p{margin:0}' +
-    '.pt-op-titulo{font-weight:600;margin-bottom:12px!important}' +
-    '.pt-op-botones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}' +
+    '.pt-op-titulo{font-weight:600;margin-bottom:16px!important}' +
+    '.pt-op-botones{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}' +
     '.pt-op button{font:inherit;cursor:pointer;border-radius:999px;padding:9px 18px;' +
     'border:1px solid var(--linea-fuerte,#BCAD97);background:var(--arena-claro,#DFD2BD);color:#264B4A}' +
     '.pt-op button:hover{border-color:#B84E2E}' +
@@ -105,13 +105,13 @@
 
   var estiloComp = document.createElement('style');
   estiloComp.textContent =
-    '.pt-comp{margin:18px auto 0;max-width:560px;text-align:center;color:#264B4A}' +
-    '.pt-comp p{margin:0 0 10px;font-size:.9rem}' +
-    '.pt-comp-botones{display:flex;flex-direction:column;gap:10px}' +
+    '.pt-comp{margin:44px auto 0;max-width:440px;text-align:center;color:#264B4A}' +
+    '.pt-comp p{margin:0 0 16px;font-size:.9rem}' +
+    '.pt-comp-botones{display:flex;flex-direction:column;gap:14px}' +
     '.pt-comp a,.pt-comp button{box-sizing:border-box;width:100%;display:inline-flex;align-items:center;' +
-    'justify-content:center;gap:10px;font:inherit;font-size:.98rem;font-weight:600;cursor:pointer;' +
-    'text-decoration:none;border-radius:12px;padding:13px 18px;transition:background .25s ease,border-color .25s ease,transform .25s ease}' +
-    '.pt-comp svg{width:20px;height:20px;flex:none}' +
+    'justify-content:center;gap:10px;font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;' +
+    'text-decoration:none;border-radius:12px;padding:12px 18px;transition:background .25s ease,border-color .25s ease,transform .25s ease}' +
+    '.pt-comp svg{width:18px;height:18px;flex:none}' +
     '.pt-comp-wa{border:1.5px solid #1E8E4E;background:#E3F3E8;color:#176B3B}' +
     '.pt-comp-wa:hover{background:#D2EBDB;border-color:#176B3B}' +
     '.pt-comp-copiar{border:1px solid #264B4A;background:#DFD2BD;color:#1E3A3A;font-weight:500!important}' +
