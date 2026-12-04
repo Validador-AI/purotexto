@@ -3033,3 +3033,51 @@ html { font-size: 90%; }
 .hia-promo-txt span { font-size: 0.92rem; opacity: 0.9; }
 .hia-promo-btn { background: var(--terracota); color: #fff; padding: 11px 22px; border-radius: 999px; font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
 .hia-promo:hover .hia-promo-btn { background: var(--terracota-hover); }
+
+
+/* ==========================================================================
+   Botones de acción del resultado (Tarjeta, PDF, WhatsApp, Enlace)
+   Tarjeta = botón principal (terracota); PDF = secundario; el resto, discretos
+   ========================================================================== */
+.acciones-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  margin: 20px auto 0;
+}
+.acciones-resultado .boton-exportar {
+  width: 100%;
+  max-width: none;
+  justify-content: center;
+  padding: 14px 18px;
+  font-size: 0.98rem;
+  border-radius: 12px;
+}
+.acciones-resultado .boton-exportar svg { width: 20px; height: 20px; }
+
+/* Principal: Crear tarjeta para compartir */
+.acciones-resultado .boton-exportar.boton-destacado {
+  background: var(--terracota);
+  border-color: var(--terracota);
+  color: #FFF;
+  font-weight: 600;
+  box-shadow: 0 2px 4px rgba(184, 78, 46, 0.18), 0 6px 14px rgba(184, 78, 46, 0.22);
+}
+.acciones-resultado .boton-exportar.boton-destacado svg { color: #FFF; }
+.acciones-resultado .boton-exportar.boton-destacado:hover {
+  background: var(--terracota-hover);
+  border-color: var(--terracota-hover);
+  color: #FFF;
+}
+:root[data-tema="oscuro"] .acciones-resultado .boton-destacado {
+  background: var(--terracota);
+  border-color: var(--terracota);
+  color: #2A140B;
+}
+:root[data-tema="oscuro"] .acciones-resultado .boton-destacado svg { color: #2A140B; }
+:root[data-tema="oscuro"] .acciones-resultado .boton-exportar.boton-destacado:hover {
+  background: var(--terracota-hover);
+  border-color: var(--terracota-hover);
+  color: #2A140B;
+}

@@ -105,12 +105,21 @@
 
   var estiloComp = document.createElement('style');
   estiloComp.textContent =
-    '.pt-comp{margin:14px auto 0;max-width:560px;text-align:center;color:#264B4A}' +
+    '.pt-comp{margin:18px auto 0;max-width:560px;text-align:center;color:#264B4A}' +
     '.pt-comp p{margin:0 0 10px;font-size:.9rem}' +
-    '.pt-comp-botones{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}' +
-    '.pt-comp a,.pt-comp button{font:inherit;font-size:.95rem;cursor:pointer;text-decoration:none;' +
-    'border-radius:999px;padding:9px 18px;border:1px solid #BCAD97;background:#DFD2BD;color:#264B4A}' +
-    '.pt-comp a:hover,.pt-comp button:hover{border-color:#B84E2E}' +
+    '.pt-comp-botones{display:flex;flex-direction:column;gap:10px}' +
+    '.pt-comp a,.pt-comp button{box-sizing:border-box;width:100%;display:inline-flex;align-items:center;' +
+    'justify-content:center;gap:10px;font:inherit;font-size:.98rem;font-weight:600;cursor:pointer;' +
+    'text-decoration:none;border-radius:12px;padding:13px 18px;transition:background .25s ease,border-color .25s ease,transform .25s ease}' +
+    '.pt-comp svg{width:20px;height:20px;flex:none}' +
+    '.pt-comp-wa{border:1.5px solid #1E8E4E;background:#E3F3E8;color:#176B3B}' +
+    '.pt-comp-wa:hover{background:#D2EBDB;border-color:#176B3B}' +
+    '.pt-comp-copiar{border:1px solid #264B4A;background:#DFD2BD;color:#1E3A3A;font-weight:500!important}' +
+    '.pt-comp-copiar:hover{background:#C3B29E}' +
+    '.pt-comp a:active,.pt-comp button:active{transform:scale(.98)}' +
+    ':root[data-tema="oscuro"] .pt-comp{color:#E6D6BE}' +
+    ':root[data-tema="oscuro"] .pt-comp-wa{background:rgba(37,211,102,.14);border-color:#4FCB82;color:#8FE3B0}' +
+    ':root[data-tema="oscuro"] .pt-comp-copiar{background:rgba(217,198,175,.14);border-color:rgba(217,198,175,.5);color:#F3E8D6}' +
     '.pt-comp-ok{min-height:1.2em;font-size:.85rem;margin-top:8px!important}';
   document.head.appendChild(estiloComp);
 
@@ -119,8 +128,12 @@
   comp.innerHTML =
     '<p>¿Conocés a alguien a quien le pueda servir?</p>' +
     '<div class="pt-comp-botones">' +
-    '<a href="https://wa.me/?text=' + encodeURIComponent(MENSAJE) + '" target="_blank" rel="noopener">Compartir por WhatsApp</a>' +
-    '<button type="button" class="pt-comp-copiar">Copiar enlace</button>' +
+    '<a class="pt-comp-wa" href="https://wa.me/?text=' + encodeURIComponent(MENSAJE) + '" target="_blank" rel="noopener">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>' +
+    'Compartir por WhatsApp</a>' +
+    '<button type="button" class="pt-comp-copiar">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>' +
+    'Copiar enlace</button>' +
     '</div>' +
     '<p class="pt-comp-ok" role="status"></p>';
   caja.parentNode.insertBefore(comp, caja.nextSibling);
