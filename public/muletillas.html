@@ -53,6 +53,7 @@
   <script src="/pwa.js" defer></script>
   <script src="/tema.js" defer></script>
   <script src="/franja.js" defer></script>
+  <script src="/tarjeta.js" defer></script>
   <style>
     /* ===== Estilos del detector de muletillas (van acá adentro a propósito) ===== */
     .mu-cabecera { max-width: 760px; margin: 0 auto 26px; text-align: center; }
@@ -96,6 +97,9 @@
     .mu-veces { font-size: 0.8rem; color: var(--texto-suave); }
     .mu-item p { margin: 0; color: var(--texto-suave); font-size: 0.93rem; line-height: 1.55; }
     .mu-aviso { margin-top: 22px; font-size: 0.85rem; line-height: 1.55; color: var(--texto-suave); text-align: center; }
+
+    .mu-acciones { margin: 0 0 12px; }
+    .mu-pista { margin: 0 0 16px; font-size: 0.9rem; line-height: 1.5; color: var(--texto-suave); }
 
     @media (max-width: 700px) {
       .mu-tarjeta { padding: 20px 16px; border-radius: 20px; }
@@ -237,6 +241,8 @@
           </div>
         </div>
         <div class="mu-leyenda" id="mu-leyenda"></div>
+        <div class="mu-acciones"><button type="button" id="mu-tarjeta" class="boton-secundario">Crear tarjeta para compartir</button></div>
+        <p class="mu-pista" id="mu-pista"></p>
         <div class="mu-vista" id="mu-vista"></div>
         <div class="mu-detalle" id="mu-detalle" role="status" aria-live="polite"></div>
         <div id="mu-lista-caja" hidden>
@@ -803,6 +809,7 @@
       /* ---------- Pantalla ---------- */
       function $(id) { return document.getElementById(id); }
       var campo = $('mu-texto');
+      var base = null, ultimo = null;
 
       function contarPalabras(t) {
         var m = t.trim().match(/\S+/g);
@@ -856,6 +863,19 @@
 
         /* Resumen */
         var total = hits.length;
+
+        /* "Antes y después": si es el mismo texto editado, se compara con el primer análisis */
+        var palabrasSet = {};
+        (norm(texto).match(/[a-zñ0-9]+/g) || []).forEach(function (w) { palabrasSet[w] = 1; });
+        var mismo = false;
+        if (base) {
+          var inter = 0, union = 0, kk;
+          for (kk in palabrasSet) { union++; if (base.set[kk]) inter++; }
+          for (kk in base.set) { if (!palabrasSet[kk]) union++; }
+          mismo = union > 0 && inter / union >= 0.5;
+        }
+        if (!mismo) base = { total: total, set: palabrasSet };
+        var antes = (mismo && base.total !== total) ? base.total : null;
         var cada100 = total / palabras * 100;
         $('mu-numero').textContent = total;
         var veredicto;
@@ -902,6 +922,16 @@
           grupos[clave].n++;
         });
         orden.sort(function (a, b) { return grupos[b].n - grupos[a].n; });
+        ultimo = {
+          tipo: 'muletillas', total: total, palabras: palabras, veredicto: veredicto, antes: antes,
+          top: orden.slice(0, 3).map(function (k) { return { texto: grupos[k].texto, n: grupos[k].n, cat: grupos[k].cat }; }),
+          nota: 'Pista de estilo, no una prueba de que lo escribió una IA.',
+          texto: 'Mis muletillas de IA según PuroTexto. ¿Y las tuyas? https://purotexto.com/muletillas'
+        };
+        var pista = $('mu-pista');
+        if (antes !== null && total < antes) pista.textContent = (total === 0 ? '¡Llegaste a cero muletillas!' : '¡Bajaste de ' + antes + ' a ' + total + ' muletillas!') + ' Creá tu tarjeta para mostrarlo.';
+        else if (total > 0) pista.textContent = 'Cambiá las frases marcadas en el cuadro de arriba y volvé a tocar «Detectar muletillas»: tu tarjeta va a mostrar cuánto bajaste.';
+        else pista.textContent = '';
         var lista = $('mu-lista');
         lista.textContent = '';
         orden.forEach(function (k) {
@@ -932,14 +962,19 @@
       }
 
       $('mu-analizar').addEventListener('click', analizar);
+      $('mu-tarjeta').addEventListener('click', function () {
+        if (ultimo && window.PuroTextoTarjeta) window.PuroTextoTarjeta.abrir(ultimo);
+      });
       campo.addEventListener('paste', function () { setTimeout(analizar, 0); });
       $('mu-ejemplo').addEventListener('click', function () {
         campo.value = EJEMPLO;
+        base = null;
         campo.dispatchEvent(new Event('input'));
         analizar();
       });
       $('mu-limpiar').addEventListener('click', function () {
         campo.value = '';
+        base = null;
         campo.dispatchEvent(new Event('input'));
         $('mu-resultado').hidden = true;
         campo.focus();

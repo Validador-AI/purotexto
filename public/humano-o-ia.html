@@ -53,6 +53,7 @@
   <script src="/pwa.js" defer></script>
   <script src="/tema.js" defer></script>
   <script src="/franja.js" defer></script>
+  <script src="/tarjeta.js" defer></script>
   <style>
     /* ===== Estilos del juego ¿Humano o IA? (van acá adentro a propósito) ===== */
     #hia { scroll-margin-top: 80px; }
@@ -245,6 +246,7 @@
           <p class="hia-intro" id="hia-final-txt"></p>
           <div class="hia-acciones">
             <button type="button" id="hia-compartir" class="boton-principal hia-grande">Compartir mi puntaje</button>
+            <button type="button" id="hia-tarjeta" class="boton-secundario">Tarjeta para historias</button>
             <button type="button" id="hia-repetir" class="boton-secundario">Jugar de nuevo</button>
           </div>
           <p class="hia-nota" id="hia-copiado" role="status" aria-live="polite"></p>
@@ -773,7 +775,7 @@ También conviene fijar topes semanales en lugar de manejar un pozo mensual libr
         return a;
       }
 
-      var partida = [], idx = 0, aciertos = 0, bloqueada = false, ladoPersona = 'a';
+      var partida = [], idx = 0, aciertos = 0, bloqueada = false, ladoPersona = 'a', historial = [], ultimoFinal = null;
       var btnA = $('hia-a'), btnB = $('hia-b');
 
       function mostrar(cual) {
@@ -792,6 +794,7 @@ También conviene fijar topes semanales en lugar de manejar un pozo mensual libr
         partida = mezclar(TEXTOS).slice(0, Math.min(RONDAS, TEXTOS.length));
         idx = 0;
         aciertos = 0;
+        historial = [];
         mostrar('hia-ronda');
         ronda();
       }
@@ -815,6 +818,7 @@ También conviene fijar topes semanales en lugar de manejar un pozo mensual libr
         bloqueada = true;
         var acerto = (lado === ladoPersona);
         if (acerto) aciertos++;
+        historial.push(acerto);
 
         var btnPersona = ladoPersona === 'a' ? btnA : btnB;
         var btnIA = ladoPersona === 'a' ? btnB : btnA;
@@ -842,6 +846,7 @@ También conviene fijar topes semanales en lugar de manejar un pozo mensual libr
       function final() {
         var ratio = aciertos / partida.length;
         var f = FINALES.filter(function (x) { return ratio >= x.min; })[0];
+        ultimoFinal = f;
         $('hia-puntaje').textContent = aciertos + '/' + partida.length;
         $('hia-final-titulo').textContent = f.titulo;
         $('hia-final-txt').textContent = f.txt;
@@ -869,6 +874,10 @@ También conviene fijar topes semanales en lugar de manejar un pozo mensual libr
       $('hia-empezar').addEventListener('click', empezar);
       $('hia-repetir').addEventListener('click', empezar);
       $('hia-compartir').addEventListener('click', compartir);
+      $('hia-tarjeta').addEventListener('click', function () {
+        if (!window.PuroTextoTarjeta || !ultimoFinal) return;
+        window.PuroTextoTarjeta.abrir({ tipo: 'juego', aciertos: aciertos, total: partida.length, titulo: ultimoFinal.titulo, rondas: historial, texto: textoCompartir() + ' ' + URL_JUEGO });
+      });
       btnA.addEventListener('click', function () { elegir('a'); });
       btnB.addEventListener('click', function () { elegir('b'); });
       $('hia-sig').addEventListener('click', function () {

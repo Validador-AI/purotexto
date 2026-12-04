@@ -49,6 +49,9 @@ https://ads.purotexto.com/*
 /franja.js
   Cache-Control: no-cache
   Content-Type: text/javascript; charset=utf-8
+/tarjeta.js
+  Cache-Control: no-cache
+  Content-Type: text/javascript; charset=utf-8
 /sw.js
   Cache-Control: no-cache
   Content-Type: text/javascript; charset=utf-8
