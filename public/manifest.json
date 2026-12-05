@@ -7,11 +7,74 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F5EFE7",
   "theme_color": "#264B4A",
+  "categories": [
+    "productivity",
+    "education",
+    "utilities"
+  ],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/captura-escritorio.png",
+      "sizes": "1390x632",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Detector de IA: porcentaje de naturalidad y frases para revisar"
+    },
+    {
+      "src": "/captura-movil.png",
+      "sizes": "720x1438",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "¿Humano o IA?: el juego para adivinar qué texto escribió una persona"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Detector de IA",
+      "short_name": "Detector",
+      "description": "Analizá si un texto suena a IA",
+      "url": "/"
+    },
+    {
+      "name": "¿Humano o IA?",
+      "short_name": "Juego",
+      "description": "Jugá a adivinar cuál texto lo escribió una persona",
+      "url": "/humano-o-ia"
+    },
+    {
+      "name": "Detector de muletillas",
+      "short_name": "Muletillas",
+      "description": "Encontrá las muletillas de tu texto",
+      "url": "/muletillas"
+    },
+    {
+      "name": "Traductor",
+      "short_name": "Traductor",
+      "description": "Traducí un texto con el tono que quieras",
+      "url": "/traductor"
+    }
   ]
 }
