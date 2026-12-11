@@ -3081,3 +3081,11 @@ html { font-size: 90%; }
   border-color: var(--terracota-hover);
   color: #2A140B;
 }
+
+/* Ocultar el enlace "App para Windows" cuando la persona ya usa la app instalada */
+@media (display-mode: standalone), (display-mode: window-controls-overlay) {
+  .solo-web { display: none !important; }
+}
+
+/* Separación entre el enlace de la app y "Hazte Premium" */
+.sidebar-bottom .sidebar-app { margin-bottom: 4px; }
