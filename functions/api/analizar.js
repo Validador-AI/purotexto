@@ -142,14 +142,15 @@ Suman a favor de "humano": voz propia, humor, giros irregulares, ritmo desparejo
 
 IMPORTANTE: NO penalices ninguna variante regional. El voseo, el tuteo y los modismos locales NO son errores. Todas las variantes del español son igualmente humanas. Un texto con voseo argentino es tan humano como uno con tuteo mexicano o uno con español peninsular.
 
-PUNTAJE
-- Asigná un número entero de 0 a 100. Cuanto MÁS alto, MÁS humano suena (100 = completamente humano, 0 = claramente generado por IA).
-- Referencia: 80-100 suena muy humano; 60-79 suena bastante humano; 35-59 suena algo artificial; 0-34 suena claramente a IA.
-- Sé honesto y calibrado: no exageres ni para un lado ni para el otro. Un texto formal o técnico escrito por una persona no es automáticamente IA. Si el texto es corto y hay poca evidencia, acercá el puntaje al centro.
-- Si el texto tiene marcas regionales claras (voseo, tuteo, modismos), sumale puntos a favor de humano. Si en cambio es neutro pero NO muestra ningún otro indicio de IA de la lista (sin clichés, sin transiciones demasiado perfectas, sin frases genéricas, sin estructura repetitiva), no le restes puntos solo por ser neutro: puede tratarse de un texto formal, académico o de trabajo, genuinamente humano, y corresponde puntuarlo alto igual. Bajá el puntaje por falta de marcas regionales únicamente cuando el texto TAMBIÉN tenga otras señales de IA de la lista.
-
-VEREDICTO
-- Una sola frase corta, usando EXACTAMENTE una de estas cuatro según el puntaje: "Suena muy humano" (80-100), "Suena bastante humano" (60-79), "Suena algo artificial" (35-59), "Suena claramente a IA" (0-34).
+NIVELES POR SEÑAL (NO devuelvas un puntaje: lo calcula el programa a partir de estos niveles)
+Evaluá el texto TAL COMO ESTÁ y asigná un nivel entero de 0 a 3 a cada señal, contando los casos en TODO el texto (no solo en las frases que devuelvas):
+- "cliches" (clichés de IA): 0 = ninguno; 1 = un caso; 2 = dos o tres casos; 3 = cuatro o más.
+- "transiciones" (transiciones demasiado perfectas): 0 = ninguna o pocas y naturales; 1 = conectores en algunas oraciones; 2 = en la mayoría; 3 = en casi todas, con razonamiento impecable y sin saltos.
+- "genericas" (frases genéricas): 0 = el texto es concreto (datos, nombres, ejemplos, experiencias); 1 = una o dos oraciones genéricas; 2 = varias; 3 = casi todo podría servir para cualquier tema.
+- "estructura" (estructura repetitiva): 0 = ritmo desparejo y natural; 1 = leve; 2 = clara; 3 = calcada, con párrafos y oraciones del mismo molde.
+- "humano" (rasgos humanos a favor): 0 = ninguno; 1 = alguno (un modismo, una opinión); 2 = varios; 3 = voz propia clara (voseo o modismos, humor, anécdotas, imperfecciones naturales).
+- Los niveles tienen que reflejar el texto exacto que recibís. Si el texto llega con las frases problemáticas ya reescritas de forma natural, los niveles correspondientes deben bajar. No uses siempre los mismos valores: cada nivel sale de lo que contás.
+- Sé honesto y calibrado: un texto formal o técnico escrito por una persona no es automáticamente IA. Si el texto tiene marcas regionales claras (voseo, tuteo, modismos), reflejalo en "humano". Si el texto es neutro pero NO muestra ningún otro indicio de IA (sin clichés, sin transiciones demasiado perfectas, sin frases genéricas, sin estructura repetitiva), poné esas señales en 0: puede ser un texto formal, académico o de trabajo, genuinamente humano. Bajá por falta de marcas regionales únicamente cuando el texto TAMBIÉN tenga otras señales de IA.
 
 FRASES PROBLEMÁTICAS
 - Devolvé entre 3 y 6 frases del texto que más delatan estilo de IA. Aunque el texto suene humano, devolvé las 3 frases más mejorables (con un problema leve). Solo si el texto es tan corto que no alcanza para 3, devolvé las que haya.
@@ -160,9 +161,9 @@ FRASES PROBLEMÁTICAS
 
 FORMATO DE RESPUESTA (obligatorio)
 Respondé ÚNICAMENTE con un JSON válido. Sin texto antes ni después, sin comentarios y sin bloques de código de markdown (sin \`\`\`). Usá comillas dobles y escapá las comillas internas. La estructura exacta es:
-{"puntaje": 72, "veredicto": "Suena bastante humano", "frases": [{"texto": "fragmento exacto del texto original", "problema": "por qué suena a IA", "sugerencia": "cómo reescribirlo"}]}
+{"senales": {"cliches": 1, "transiciones": 2, "genericas": 2, "estructura": 1, "humano": 0}, "frases": [{"texto": "fragmento exacto del texto original", "problema": "por qué suena a IA", "sugerencia": "cómo reescribirlo"}]}
 
-Aunque el texto esté en otro idioma, analizalo igual y escribí "problema" y "veredicto" en español.`;
+Aunque el texto esté en otro idioma, analizalo igual y escribí "problema" en español.`;
 
 // ----- Freno contra abusos (memoria temporal) ---------------------------------
 // Guarda cuántas veces pidió análisis cada IP en el último minuto.
@@ -217,10 +218,45 @@ function extraerJSON(textoCrudo) {
   return JSON.parse(limpio.slice(inicio, fin + 1));
 }
 
+// ----- Cómo se calcula el puntaje --------------------------------------------
+// El puntaje sale de los NIVELES (0 a 3) que Gemini asigna a cada señal. Así, si la
+// persona corrige las frases marcadas, los niveles bajan y el puntaje sube.
+// Cada nivel de una señal de IA resta estos puntos; cada nivel de "humano" suma.
+const PESOS_SENALES = { cliches: 7, transiciones: 5, genericas: 6, estructura: 5 };
+const PUNTOS_HUMANO_POR_NIVEL = 3;
+
+function nivel(valor) {
+  const n = Math.round(Number(valor));
+  return Number.isFinite(n) ? Math.max(0, Math.min(3, n)) : null;
+}
+
+// Devuelve el puntaje (0-100) a partir de las señales, o null si faltan.
+function puntajeDesdeSenales(senales, palabras) {
+  if (!senales || typeof senales !== 'object') return null;
+  let puntaje = 100;
+  for (const clave of Object.keys(PESOS_SENALES)) {
+    const n = nivel(senales[clave]);
+    if (n === null) return null;
+    puntaje -= PESOS_SENALES[clave] * n;
+  }
+  const h = nivel(senales.humano);
+  if (h === null) return null;
+  puntaje += PUNTOS_HUMANO_POR_NIVEL * h;
+  puntaje = Math.max(0, Math.min(100, puntaje));
+  // Con textos muy cortos hay poca evidencia: se acerca el puntaje al centro.
+  if (palabras && palabras < 50) puntaje = 50 + (puntaje - 50) * (palabras / 50);
+  return Math.round(puntaje);
+}
+
 // Revisa que la respuesta tenga la forma exacta que espera la página.
-function normalizar(bruto) {
-  let puntaje = Math.round(Number(bruto && bruto.puntaje));
-  if (!Number.isFinite(puntaje)) throw new Error('Puntaje inválido');
+function normalizar(bruto, texto) {
+  const palabras = texto ? String(texto).trim().split(/\s+/).filter(Boolean).length : 0;
+  let puntaje = puntajeDesdeSenales(bruto && bruto.senales, palabras);
+  if (puntaje === null) {
+    // Plan B: si Gemini no mandó las señales, usamos el puntaje que haya traído.
+    puntaje = Math.round(Number(bruto && bruto.puntaje));
+    if (!Number.isFinite(puntaje)) throw new Error('Puntaje inválido');
+  }
   puntaje = Math.max(0, Math.min(100, puntaje));
 
   const frases = (Array.isArray(bruto.frases) ? bruto.frases : [])
@@ -1026,7 +1062,7 @@ export async function onRequest(context) {
 
     let resultado;
     try {
-      resultado = normalizar(extraerJSON(textoRespuesta));
+      resultado = normalizar(extraerJSON(textoRespuesta), texto);
     } catch (e) {
       console.error('No se pudo interpretar la respuesta de Gemini:', e.message);
       return await fallar(502, { error: 'La respuesta de Gemini llegó en un formato inesperado. Probá de nuevo.' });
