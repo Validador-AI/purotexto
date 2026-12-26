@@ -3089,3 +3089,22 @@ html { font-size: 90%; }
 
 /* Separación entre el enlace de la app y "Hazte Premium" */
 .sidebar-bottom .sidebar-app { margin-bottom: 4px; }
+
+
+/* ==========================================================================
+   AJUSTE DE PALETA (modo claro): más petróleo y más arena.
+   Para deshacerlo, borrá todo lo que está entre este comentario y el
+   comentario de FIN AJUSTE DE PALETA.
+   ========================================================================== */
+:root:not([data-tema="oscuro"]) .sidebar-item.activo { border-left-color: var(--petroleo); }
+:root:not([data-tema="oscuro"]) .sidebar-item.activo svg { color: var(--petroleo); }
+:root:not([data-tema="oscuro"]) .sidebar-item:hover svg { color: var(--petroleo); }
+:root:not([data-tema="oscuro"]) .ar-opciones input:checked + span { background: var(--petroleo); border-color: var(--petroleo); color: #fff; }
+:root:not([data-tema="oscuro"]) .ar-opciones span { background: var(--hueso-suave); border-color: var(--arena); }
+:root:not([data-tema="oscuro"]) .ar-marcas input { accent-color: var(--petroleo); }
+:root:not([data-tema="oscuro"]) .pr-texto { background: var(--hueso-suave); border-left-color: var(--petroleo); }
+:root:not([data-tema="oscuro"]) .ar-caja { background: var(--superficie-suave); border-color: var(--arena); }
+:root:not([data-tema="oscuro"]) .pr-item { border-top-color: var(--arena); }
+:root:not([data-tema="oscuro"]) .ar-campo input[type="text"]:focus,
+:root:not([data-tema="oscuro"]) .ar-campo select:focus { outline: 2px solid var(--petroleo); outline-offset: 1px; }
+/* ===== FIN AJUSTE DE PALETA ===== */
