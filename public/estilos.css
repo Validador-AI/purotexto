@@ -3108,3 +3108,11 @@ html { font-size: 90%; }
 :root:not([data-tema="oscuro"]) .ar-campo input[type="text"]:focus,
 :root:not([data-tema="oscuro"]) .ar-campo select:focus { outline: 2px solid var(--petroleo); outline-offset: 1px; }
 /* ===== FIN AJUSTE DE PALETA ===== */
+
+
+/* ===== AJUSTE 2: armador en arena (igual que la etiqueta BETA) ===== */
+:root:not([data-tema="oscuro"]) .ar-caja { background: var(--arena); border-color: var(--arena); }
+:root:not([data-tema="oscuro"]) .ar-campo input[type="text"],
+:root:not([data-tema="oscuro"]) .ar-campo select { background: var(--hueso); border-color: var(--linea-fuerte); }
+:root:not([data-tema="oscuro"]) .ar-caja > p { color: var(--petroleo-oscuro); }
+/* ===== FIN AJUSTE 2 ===== */
