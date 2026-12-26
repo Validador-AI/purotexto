@@ -66,6 +66,24 @@
     .pr-final { text-align: center; margin: 10px 0 30px; color: var(--texto); }
     .pr-final a { color: var(--terracota); font-weight: 600; }
     :root[data-theme="dark"] .pr-texto, html.oscuro .pr-texto, body.oscuro .pr-texto { background: rgba(232,223,211,.1); }
+      .ar-caja { border: 1px solid var(--linea-fuerte); border-radius: 18px; padding: 22px 20px 24px; margin: 0 0 34px; }
+    .ar-caja h2 { font-family: var(--fuente-editorial); font-weight: 500; font-size: 1.6rem; color: var(--texto); margin: 0 0 4px; }
+    .ar-caja > p { color: var(--texto-suave); line-height: 1.6; margin: 0 0 18px; }
+    .ar-campo { margin: 0 0 16px; border: 0; padding: 0; min-width: 0; }
+    .ar-campo label, .ar-campo legend { display: block; font-weight: 600; color: var(--texto); margin: 0 0 6px; padding: 0; }
+    .ar-campo input[type="text"], .ar-campo select { width: 100%; box-sizing: border-box; font: inherit; color: var(--texto); background: transparent; border: 1px solid var(--linea-fuerte); border-radius: 12px; padding: 11px 13px; }
+    .ar-opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ar-opciones label { font-weight: 500; margin: 0; cursor: pointer; }
+    .ar-opciones input { position: absolute; opacity: 0; pointer-events: none; }
+    .ar-opciones span { display: inline-block; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 8px 15px; color: var(--texto); }
+    .ar-opciones input:checked + span { background: var(--terracota); border-color: var(--terracota); color: #fff; }
+    .ar-opciones input:focus-visible + span { outline: 2px solid var(--terracota); outline-offset: 2px; }
+    .ar-marcas label { display: flex; align-items: center; gap: 10px; font-weight: 500; margin: 0 0 8px; cursor: pointer; }
+    .ar-marcas input { width: 20px; height: 20px; accent-color: var(--terracota); flex: none; }
+    .ar-resultado { margin-top: 20px; }
+    .ar-resultado .pr-texto { white-space: pre-wrap; }
+    .ar-resultado.vacio .pr-texto { color: var(--texto-suave); }
+    .ar-subtitulo { font-family: var(--fuente-editorial); font-weight: 500; font-size: 1.6rem; color: var(--texto); text-align: center; margin: 0 0 6px; }
   </style>
 </head>
 
@@ -181,6 +199,54 @@
         <h1>Prompts para escribir menos a robot</h1>
         <p>Copiá uno, cambiá lo que está entre [corchetes] y pegalo en ChatGPT o en la IA que uses.</p>
       </header>
+      <section class="ar-caja" id="armador" aria-labelledby="ar-titulo">
+        <h2 id="ar-titulo">Armá tu prompt</h2>
+        <p>Completá las casillas y te armo el prompt listo para pegar en ChatGPT. No usa IA ni guarda nada.</p>
+        <div class="ar-campo">
+          <label for="ar-que">¿Qué querés escribir?</label>
+          <select id="ar-que">
+            <option>un texto</option><option>un mail</option><option>un posteo para redes</option><option>una descripción de producto</option><option>un guion para un video corto</option><option>un mensaje de WhatsApp</option>
+          </select>
+        </div>
+        <div class="ar-campo">
+          <label for="ar-tema">¿Sobre qué tema?</label>
+          <input type="text" id="ar-tema" placeholder="Ej: las ventajas de comprar pan de masa madre" autocomplete="off">
+        </div>
+        <div class="ar-campo">
+          <label for="ar-quien">¿Para quién es?</label>
+          <input type="text" id="ar-quien" placeholder="Ej: vecinos del barrio que nunca lo probaron" autocomplete="off">
+        </div>
+        <div class="ar-campo">
+          <label for="ar-logro">¿Qué querés lograr? (opcional)</label>
+          <input type="text" id="ar-logro" placeholder="Ej: que vengan a probarlo este fin de semana" autocomplete="off">
+        </div>
+        <fieldset class="ar-campo"><legend>Tono</legend>
+          <div class="ar-opciones">
+            <label><input type="radio" name="ar-tono" value="cercano" checked><span>Cercano</span></label>
+            <label><input type="radio" name="ar-tono" value="profesional"><span>Profesional</span></label>
+            <label><input type="radio" name="ar-tono" value="divertido"><span>Divertido</span></label>
+            <label><input type="radio" name="ar-tono" value="serio"><span>Serio</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="ar-campo"><legend>Largo</legend>
+          <div class="ar-opciones">
+            <label><input type="radio" name="ar-largo" value="80" checked><span>Corto</span></label>
+            <label><input type="radio" name="ar-largo" value="200"><span>Medio</span></label>
+            <label><input type="radio" name="ar-largo" value="400"><span>Largo</span></label>
+          </div>
+        </fieldset>
+        <div class="ar-campo ar-marcas">
+          <label><input type="checkbox" id="ar-vos" checked> Hablar de vos (voseo)</label>
+          <label><input type="checkbox" id="ar-ejemplo" checked> Incluir un ejemplo concreto</label>
+          <label><input type="checkbox" id="ar-muletillas" checked> Evitar frases de robot</label>
+        </div>
+        <div class="ar-resultado vacio" id="ar-resultado">
+          <p class="pr-texto" id="ar-salida">Completá el tema y acá aparece tu prompt.</p>
+          <button type="button" class="boton-principal pr-copiar" id="ar-copiar">Copiar prompt</button>
+        </div>
+      </section>
+      <h2 class="ar-subtitulo">Prompts ya armados</h2>
+
       <article class="pr-item">
         <h2>Dale contexto</h2><p class="pr-cuando">En vez de “escribí sobre X”.</p>
         <p class="pr-texto">Escribí sobre [tema] para [quién lo va a leer]. Quiero que [qué querés lograr]. Usá un tono [cercano / serio / divertido], con voseo, y un ejemplo concreto. Máximo [cantidad] palabras.</p>
@@ -669,5 +735,35 @@
     });
   </script>
   <script src="/app-windows.js" defer></script>
+<script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var salida = $('ar-salida'), caja = $('ar-resultado'), boton = $('ar-copiar');
+      function marcado(n) { var e = document.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ''; }
+      function armar() {
+        var tema = $('ar-tema').value.trim();
+        if (!tema) { salida.textContent = 'Completá el tema y acá aparece tu prompt.'; caja.className = 'ar-resultado vacio'; return ''; }
+        caja.className = 'ar-resultado';
+        var quien = $('ar-quien').value.trim(), logro = $('ar-logro').value.trim();
+        var t = 'Escribí ' + $('ar-que').value + ' sobre ' + tema + (quien ? ' para ' + quien : '') + '.';
+        if (logro) t += ' Quiero ' + logro.replace(/^que /i, 'que ') + '.';
+        t += ' Usá un tono ' + marcado('ar-tono') + (($('ar-vos').checked) ? ', con voseo' : '') + '.';
+        t += ' Máximo ' + marcado('ar-largo') + ' palabras, con frases cortas y palabras de todos los días.';
+        if ($('ar-ejemplo').checked) t += ' Incluí un ejemplo concreto.';
+        if ($('ar-muletillas').checked) t += ' Evitá frases como “es importante destacar”, “en el marco de”, “en definitiva” y “no obstante”.';
+        salida.textContent = t;
+        return t;
+      }
+      document.querySelectorAll('#armador input, #armador select').forEach(function (e) { e.addEventListener('input', armar); e.addEventListener('change', armar); });
+      boton.addEventListener('click', function () {
+        var t = armar();
+        function avisar(x) { boton.textContent = x; setTimeout(function () { boton.textContent = 'Copiar prompt'; }, 2000); }
+        if (!t) { $('ar-tema').focus(); return; }
+        function marcar() { var r = document.createRange(); r.selectNodeContents(salida); var s = getSelection(); s.removeAllRanges(); s.addRange(r); avisar('Mantené apretado y copiá'); }
+        if (!navigator.clipboard) return marcar();
+        navigator.clipboard.writeText(t).then(function () { avisar('¡Copiado!'); }, marcar);
+      });
+    })();
+  </script>
 </body>
 </html>
