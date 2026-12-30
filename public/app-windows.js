@@ -12,6 +12,31 @@
     return plataforma === 'Windows' || /Windows NT/i.test(ua);
   }
 
+  // Insignia oficial "Obtenerlo de Microsoft" (la dibuja Microsoft, no se modifica).
+  // Va debajo de los íconos de redes del pie. Para cambiarla: ID_STORE y language.
+  var ID_STORE = '9P9R4VLMNQHJ';
+  function agregarInsignia() {
+    if (document.querySelector('.pie-insignia-store')) return;
+    var redes = document.querySelector('.pie-redes');
+    if (!redes || !redes.parentNode) return;
+    var caja = document.createElement('div');
+    caja.className = 'pie-insignia-store solo-web';
+    caja.style.marginTop = '14px';
+    var insignia = document.createElement('ms-store-badge');
+    insignia.setAttribute('productid', ID_STORE);
+    insignia.setAttribute('language', 'es');
+    insignia.setAttribute('cid', 'purotexto-pie');
+    caja.appendChild(insignia);
+    redes.parentNode.appendChild(caja);
+    var estilo = document.createElement('style');
+    estilo.textContent = 'ms-store-badge::part(img){max-height:48px;width:auto}';
+    document.head.appendChild(estilo);
+    var js = document.createElement('script');
+    js.type = 'module';
+    js.src = 'https://get.microsoft.com/badge/ms-store-badge.bundled.js';
+    document.head.appendChild(js);
+  }
+
   function agregar() {
     // Fuera de Windows: se oculta cualquier enlace a la Store que ya traiga la página
     if (!esWindows()) {
@@ -19,6 +44,9 @@
       for (var k = 0; k < ocultar.length; k++) ocultar[k].style.display = 'none';
       return;
     }
+
+    // 0) Insignia oficial de Microsoft Store en el pie, debajo de las redes (solo Windows)
+    agregarInsignia();
 
     // Si la página ya trae el enlace escrito a mano (como index.html), no se repite
     if (document.querySelector('.sidebar-app')) return;
