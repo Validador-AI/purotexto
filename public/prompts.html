@@ -787,13 +787,40 @@
       var guardar = $('ar-guardar'), aviso = $('mp-aviso'), panel = $('mis-prompts'), lista = $('mp-lista');
 
       function decir(t) { aviso.textContent = t; }
+      // Se guarda en el navegador y en una cookie (sirve también entre www y sin www)
+      var DOMINIO = /(^|\.)purotexto\.com$/.test(location.hostname) ? '; domain=.purotexto.com' : '';
       function pendiente(v) {
-        try {
-          if (v === undefined) return localStorage.getItem(PENDIENTE);
-          if (v) localStorage.setItem(PENDIENTE, v); else localStorage.removeItem(PENDIENTE);
-        } catch (e) {}
-        return null;
+        if (v === undefined) {
+          var g = '';
+          try { g = localStorage.getItem(PENDIENTE) || ''; } catch (e) {}
+          if (!g) {
+            var m = document.cookie.match(new RegExp('(?:^|; )' + PENDIENTE + '=([^;]*)'));
+            if (m) g = decodeURIComponent(m[1]);
+          }
+          return g;
+        }
+        try { if (v) localStorage.setItem(PENDIENTE, v); else localStorage.removeItem(PENDIENTE); } catch (e) {}
+        document.cookie = PENDIENTE + '=' + encodeURIComponent(v) + '; path=/; SameSite=Lax; max-age=' + (v ? 3600 : 0) + DOMINIO;
+        return '';
       }
+      function campos() {
+        return Array.prototype.map.call(document.querySelectorAll('#armador input, #armador select'), function (c) {
+          return (c.type === 'radio' || c.type === 'checkbox') ? c.checked : c.value;
+        });
+      }
+      // Al volver del inicio de sesión, las casillas aparecen como estaban
+      (function () {
+        var g = pendiente();
+        if (!g) return;
+        try {
+          var valores = JSON.parse(g).campos;
+          var lugares = document.querySelectorAll('#armador input, #armador select');
+          Array.prototype.forEach.call(lugares, function (c, i) {
+            if (c.type === 'radio' || c.type === 'checkbox') c.checked = valores[i]; else c.value = valores[i];
+          });
+          $('ar-tema').dispatchEvent(new Event('input'));
+        } catch (e) {}
+      })();
       function boton(texto, accion) {
         var b = document.createElement('button');
         b.type = 'button'; b.className = 'mp-btn'; b.textContent = texto;
@@ -830,11 +857,11 @@
             var m = r.error.message || '';
             if (r.error.code === '23505') { pendiente(''); decir('Ese ya lo tenías guardado.'); }
             else if (m.indexOf('limite_prompts') > -1) { pendiente(''); decir('Llegaste a 20 prompts guardados. Borrá uno para guardar otro.'); }
-            else decir('No pudimos guardarlo. Probá de nuevo en un momento.');
+            else decir('No pudimos guardarlo (error ' + (r.error.code || m) + '). Probá de nuevo en un momento.');
             return;
           }
           pendiente('');
-          decir('Guardado en “Mis prompts”.');
+          decir('Guardado en “Mis prompts”, acá abajo.');
           cargar();
         });
       }
@@ -843,7 +870,7 @@
         var texto = $('ar-salida').textContent;
         if (!cliente) { decir('No pudimos conectar. Recargá la página.'); return; }
         if (usuario) { enviar(texto); return; }
-        pendiente(texto);
+        pendiente(JSON.stringify({ texto: texto, campos: campos() }));
         decir('Creá tu cuenta gratis (o iniciá sesión) y lo guardamos.');
         setTimeout(function () { $('btn-auth').click(); $('tab-registro').click(); }, 0);
       });
@@ -854,8 +881,10 @@
           if ((nuevo && nuevo.id) === (usuario && usuario.id)) return;
           usuario = nuevo;
           setTimeout(function () {
-            var texto = pendiente();
-            if (usuario && texto) enviar(texto);
+            var g = pendiente();
+            if (usuario && g) {
+              try { enviar(JSON.parse(g).texto); } catch (e) { pendiente(''); }
+            }
             cargar();
           }, 0);
         });
