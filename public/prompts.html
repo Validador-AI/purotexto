@@ -55,6 +55,11 @@
   <script src="/franja.js" defer></script>
   <style>
     .pr-caja { max-width: 760px; margin: 0 auto; }
+    .mp-guardar, .mp-btn { font: inherit; font-weight: 600; color: var(--texto); background: transparent; border: 1px solid var(--linea-fuerte); border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+    .mp-guardar { margin-left: 8px; }
+    .mp-aviso { color: var(--texto); margin: 10px 0 0; }
+    .mp-item { margin-top: 18px; }
+    .mp-item .mp-btn { margin-right: 8px; }
     .pr-cabecera { text-align: center; margin-bottom: 28px; }
     .pr-cabecera h1 { font-family: var(--fuente-editorial); font-weight: 500; font-size: clamp(2rem,5.5vw,2.8rem); line-height: 1.12; color: var(--texto); margin: 0 0 12px; }
     .pr-cabecera p, .pr-cuando { color: var(--texto-suave); line-height: 1.6; }
@@ -201,7 +206,7 @@
       </header>
       <section class="ar-caja" id="armador" aria-labelledby="ar-titulo">
         <h2 id="ar-titulo">Armá tu prompt</h2>
-        <p>Completá las casillas y te armo el prompt listo para pegar en ChatGPT. No usa IA ni guarda nada.</p>
+        <p>Completá las casillas y te armo el prompt listo para pegar en ChatGPT. No usa IA. Solo se guarda si tocás “Guardar”.</p>
         <div class="ar-campo">
           <label for="ar-que">¿Qué querés escribir?</label>
           <select id="ar-que">
@@ -243,7 +248,14 @@
         <div class="ar-resultado vacio" id="ar-resultado">
           <p class="pr-texto" id="ar-salida">Completá el tema y acá aparece tu prompt.</p>
           <button type="button" class="boton-principal pr-copiar" id="ar-copiar">Copiar prompt</button>
+          <button type="button" class="mp-guardar" id="ar-guardar">Guardar este prompt</button>
+          <p class="mp-aviso" id="mp-aviso" role="status"></p>
         </div>
+      </section>
+      <section class="ar-caja" id="mis-prompts" aria-labelledby="mp-titulo" hidden>
+        <h2 id="mp-titulo">Mis prompts</h2>
+        <p id="mp-vacio">Todavía no guardaste ninguno.</p>
+        <div id="mp-lista"></div>
       </section>
       <h2 class="ar-subtitulo">Prompts ya armados</h2>
 
@@ -501,6 +513,8 @@
           return;
         }
         var supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        window.PTSupabase = supabaseClient;
+        document.dispatchEvent(new Event('pt-supabase'));
 
         var btnAuth = document.getElementById('btn-auth');
         var modal = document.getElementById('modal-auth');
@@ -561,7 +575,7 @@
 
             supabaseClient.auth.signInWithOAuth({
               provider: 'google',
-              options: { redirectTo: 'https://purotexto.com' }
+              options: { redirectTo: 'https://purotexto.com/prompts' }
             }).then(function (resultado) {
               // Si signInWithOAuth funciona, el navegador redirige a Google y
               // esta línea no llega a ejecutarse. Si llega, es porque falló.
@@ -763,6 +777,90 @@
         if (!navigator.clipboard) return marcar();
         navigator.clipboard.writeText(t).then(function () { avisar('¡Copiado!'); }, marcar);
       });
+    })();
+  </script>
+  <script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var PENDIENTE = 'purotexto_prompt_pendiente';
+      var cliente = null, usuario = null;
+      var guardar = $('ar-guardar'), aviso = $('mp-aviso'), panel = $('mis-prompts'), lista = $('mp-lista');
+
+      function decir(t) { aviso.textContent = t; }
+      function pendiente(v) {
+        try {
+          if (v === undefined) return localStorage.getItem(PENDIENTE);
+          if (v) localStorage.setItem(PENDIENTE, v); else localStorage.removeItem(PENDIENTE);
+        } catch (e) {}
+        return null;
+      }
+      function boton(texto, accion) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'mp-btn'; b.textContent = texto;
+        b.addEventListener('click', function () { accion(b); });
+        return b;
+      }
+      function cargar() {
+        if (!usuario) { panel.hidden = true; lista.textContent = ''; return; }
+        cliente.from('prompts_guardados').select('id, texto').order('creado', { ascending: false }).then(function (r) {
+          if (r.error) return;
+          panel.hidden = false;
+          lista.textContent = '';
+          $('mp-vacio').hidden = r.data.length > 0;
+          r.data.forEach(function (fila) {
+            var caja = document.createElement('div'); caja.className = 'mp-item';
+            var p = document.createElement('p'); p.className = 'pr-texto'; p.textContent = fila.texto;
+            caja.appendChild(p);
+            caja.appendChild(boton('Copiar', function (b) {
+              navigator.clipboard.writeText(fila.texto).then(function () { b.textContent = '¡Copiado!'; setTimeout(function () { b.textContent = 'Copiar'; }, 2000); });
+            }));
+            caja.appendChild(boton('Borrar', function () {
+              if (!confirm('¿Borrar este prompt?')) return;
+              cliente.from('prompts_guardados').delete().eq('id', fila.id).then(cargar);
+            }));
+            lista.appendChild(caja);
+          });
+        });
+      }
+      function enviar(texto) {
+        guardar.disabled = true;
+        cliente.from('prompts_guardados').insert({ texto: texto }).then(function (r) {
+          guardar.disabled = false;
+          if (r.error) {
+            var m = r.error.message || '';
+            if (r.error.code === '23505') { pendiente(''); decir('Ese ya lo tenías guardado.'); }
+            else if (m.indexOf('limite_prompts') > -1) { pendiente(''); decir('Llegaste a 20 prompts guardados. Borrá uno para guardar otro.'); }
+            else decir('No pudimos guardarlo. Probá de nuevo en un momento.');
+            return;
+          }
+          pendiente('');
+          decir('Guardado en “Mis prompts”.');
+          cargar();
+        });
+      }
+      guardar.addEventListener('click', function () {
+        if (!$('ar-tema').value.trim()) { $('ar-tema').focus(); decir('Primero completá el tema.'); return; }
+        var texto = $('ar-salida').textContent;
+        if (!cliente) { decir('No pudimos conectar. Recargá la página.'); return; }
+        if (usuario) { enviar(texto); return; }
+        pendiente(texto);
+        decir('Creá tu cuenta gratis (o iniciá sesión) y lo guardamos.');
+        setTimeout(function () { $('btn-auth').click(); $('tab-registro').click(); }, 0);
+      });
+      function conectar() {
+        cliente = window.PTSupabase;
+        cliente.auth.onAuthStateChange(function (_e, sesion) {
+          var nuevo = sesion ? sesion.user : null;
+          if ((nuevo && nuevo.id) === (usuario && usuario.id)) return;
+          usuario = nuevo;
+          setTimeout(function () {
+            var texto = pendiente();
+            if (usuario && texto) enviar(texto);
+            cargar();
+          }, 0);
+        });
+      }
+      if (window.PTSupabase) conectar(); else document.addEventListener('pt-supabase', conectar);
     })();
   </script>
 </body>
